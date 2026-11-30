@@ -7,6 +7,7 @@ import { canCreateItem } from "@/lib/license";
 import { getAppSetting } from "@/lib/settings";
 import { getUserPreferences } from "@/lib/user-preferences";
 import { displayStatusWhere, isDisplayStatus } from "@/lib/item-classification";
+import { getItemVulnSummaries } from "@/lib/vulnerability-views";
 import type { JWTPayload } from "@/types";
 
 const ALLOWED_PAGE_SIZES = new Set([25, 50, 100, 500]);
@@ -97,7 +98,11 @@ export const GET = withAuth(
       prisma.monitoredItem.count({ where }),
     ]);
 
-    const data = items.map(({ rawMetadata: _rm, aiSummary: _ai, ...item }) => item);
+    const summaries = await getItemVulnSummaries(items.map((item) => item.id));
+    const data = items.map(({ rawMetadata: _rm, aiSummary: _ai, ...item }) => ({
+      ...item,
+      vulnSummary: summaries.get(item.id) ?? null,
+    }));
 
     return NextResponse.json({ data, total, page: effectivePage, pageSize: pageSize ?? "all" });
   },

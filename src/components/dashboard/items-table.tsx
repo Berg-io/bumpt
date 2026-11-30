@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { Fragment, useState, useMemo, useEffect } from "react";
 import {
   Package,
   Server,
@@ -24,10 +24,13 @@ import {
   ArrowDown,
   ArrowUpDown,
   Loader2,
+  ChevronRight,
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Tag, ScoreChip } from "@/components/ui/tag";
-import { ItemDetailModal } from "@/components/dashboard/item-detail-modal";
+import { ItemDetailPanel } from "@/components/dashboard/item-detail-panel";
+import { CveCountChip, KevBadge, fill } from "@/components/dashboard/vuln-ui";
+import type { PriorityLevel } from "@/lib/vulnerabilities";
 import { useTranslation, useLocale, getHtmlLang, useDateSettings } from "@/i18n/config";
 import { formatAppDate } from "@/lib/format-date";
 import { useToast } from "@/components/ui/toast";
@@ -64,6 +67,14 @@ interface MonitoredItem extends DecisionFields {
   externalScore?: number | null;
   externalSeverity?: string | null;
   securityState?: string | null;
+  vulnSummary?: {
+    openCves: number;
+    topPriority: PriorityLevel | null;
+    kev: boolean;
+    overdue: number;
+    hostCount: number;
+    affectedHosts: number;
+  } | null;
 }
 
 interface ItemsTableProps {
@@ -73,6 +84,8 @@ interface ItemsTableProps {
   onItemPatched?: (item: Partial<MonitoredItem> & { id: string }) => void;
   /** Read-only users (VIEWER) do not get the row actions menu. */
   readOnly?: boolean;
+  /** Item to unfold on load (shared link /dashboard?item=…). */
+  initialExpandedId?: string | null;
 }
 
 const typeIcons: Record<string, React.ReactNode> = {
@@ -152,12 +165,57 @@ function compareItems(a: MonitoredItem, b: MonitoredItem, key: SortKey, dir: Sor
   return dir === "asc" ? cmp : -cmp;
 }
 
-export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }: ItemsTableProps) {
+export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false, initialExpandedId = null }: ItemsTableProps) {
   const [checkingId, setCheckingId] = useState<string | null>(null);
   const [riskDialogItem, setRiskDialogItem] = useState<MonitoredItem | null>(null);
   const [remediationDialogItem, setRemediationDialogItem] = useState<MonitoredItem | null>(null);
   const { user } = useAuth();
-  const [detailItemId, setDetailItemId] = useState<string | null>(null);
+  // The table (xl and up) and the cards (below) are both in the DOM: only the visible one mounts the panel.
+  const [isDesktop, setIsDesktop] = useState(true);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1280px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  // Rows unfolded under the table line (several can be open to compare).
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(initialExpandedId ? [initialExpandedId] : []));
+  useEffect(() => {
+    if (!initialExpandedId) return;
+    setExpanded((prev) => new Set(prev).add(initialExpandedId));
+    const el = document.querySelector(`[data-row-id="${CSS.escape(initialExpandedId)}"]`);
+    el?.scrollIntoView({ block: "center" });
+  }, [initialExpandedId]);
+  const toggleRow = (id: string, open?: boolean) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      const shouldOpen = open ?? !next.has(id);
+      if (shouldOpen) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  const openDetails = (id: string) => {
+    toggleRow(id, true);
+    requestAnimationFrame(() => {
+      document.querySelector(`[data-row-id="${CSS.escape(id)}"]:not([hidden])`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  };
+  /** Enter/Space unfolds, Escape folds, arrows move between rows. */
+  const rowKeyDown = (e: React.KeyboardEvent<HTMLElement>, id: string) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggleRow(id);
+    } else if (e.key === "Escape") {
+      toggleRow(id, false);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const rows = [...(e.currentTarget.closest("table, ul")?.querySelectorAll<HTMLElement>("[data-row-id]") ?? [])];
+      const index = rows.indexOf(e.currentTarget);
+      rows[index + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
+    }
+  };
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const t = useTranslation();
@@ -255,7 +313,7 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }
         onRevokeRisk: () => sendDecision(item.id, "risk-acceptance", "DELETE", t.rowActions.riskRevokedToast),
         onRemediation: () => setRemediationDialogItem(item),
         onCloseRemediation: () => sendDecision(item.id, "remediation", "DELETE", t.rowActions.remediationClosedToast),
-        onDetails: () => setDetailItemId(item.id),
+        onDetails: () => openDetails(item.id),
       })}
     />
   );
@@ -303,6 +361,51 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }
     return severity;
   };
 
+  /** CVE count coloured by priority, KEV badge and machines chip, shared by rows and cards. */
+  const vulnChips = (item: MonitoredItem) => {
+    const summary = item.vulnSummary;
+    const cveCount = summary ? summary.openCves : parseCveCount(item.cves);
+    return (
+      <>
+        {cveCount > 0 &&
+          (summary ? (
+            <CveCountChip count={cveCount} level={summary.topPriority} />
+          ) : (
+            <Tag tone="danger">
+              <Shield aria-hidden="true" />
+              {cveCount} CVE
+            </Tag>
+          ))}
+        {summary?.kev && <KevBadge />}
+      </>
+    );
+  };
+  const hostsChip = (item: MonitoredItem) => {
+    const summary = item.vulnSummary;
+    if (!summary || summary.hostCount === 0) return null;
+    return (
+      <Tag title={t.vulnDetail.hostsChipHint}>
+        <Monitor aria-hidden="true" />
+        {fill(summary.hostCount === 1 ? t.vulnDetail.hostsOne : t.vulnDetail.hostsMany, { count: summary.hostCount })}
+        {summary.affectedHosts > 0 && (
+          <span className="font-semibold text-st-bad">· {fill(t.vulnDetail.hostsVulnerable, { count: summary.affectedHosts })}</span>
+        )}
+      </Tag>
+    );
+  };
+  const panelFor = (item: MonitoredItem) => (
+    <ItemDetailPanel
+      itemId={item.id}
+      row={item}
+      readOnly={readOnly}
+      onAcknowledge={item.latestVersion && item.currentVersion !== item.latestVersion ? () => handleAcknowledge(item.id) : undefined}
+      onAcceptRisk={() => setRiskDialogItem(item)}
+      onRevokeRisk={() => sendDecision(item.id, "risk-acceptance", "DELETE", t.rowActions.riskRevokedToast)}
+      onRemediation={() => setRemediationDialogItem(item)}
+      onCloseRemediation={() => sendDecision(item.id, "remediation", "DELETE", t.rowActions.remediationClosedToast)}
+    />
+  );
+
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
@@ -339,7 +442,6 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }
       {/* Phones: one card per item instead of a table that needs horizontal scrolling. */}
       <ul className="divide-y xl:hidden print:hidden">
         {sortedItems.map((item) => {
-          const cveCount = parseCveCount(item.cves);
           const displayStatus = getDisplayStatus(item);
           const outdated = item.latestVersion && item.currentVersion && item.currentVersion !== item.latestVersion;
           return (
@@ -347,14 +449,14 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }
               <div
                 role="button"
                 tabIndex={0}
-                onClick={() => setDetailItemId(item.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setDetailItemId(item.id);
-                  }
-                }}
-                className="flex flex-col gap-2 px-4 py-3 active:bg-muted/50 cursor-pointer"
+                data-row-id={item.id}
+                aria-expanded={expanded.has(item.id)}
+                onClick={() => toggleRow(item.id)}
+                onKeyDown={(e) => rowKeyDown(e, item.id)}
+                className={cn(
+                  "flex flex-col gap-2 px-4 py-3 active:bg-muted/50 cursor-pointer",
+                  expanded.has(item.id) && "bg-primary/5 shadow-[inset_3px_0_0_hsl(var(--primary))]"
+                )}
               >
                 <div className="flex items-start justify-between gap-3">
                   {/* Names wrap instead of being cut: badges go to the next line when needed. */}
@@ -371,12 +473,8 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }
                         title={t.itemDetail.bptTooltip}
                       />
                     )}
-                    {cveCount > 0 && (
-                      <Tag tone="danger">
-                        <Shield aria-hidden="true" />
-                        {cveCount} CVE
-                      </Tag>
-                    )}
+                    {vulnChips(item)}
+                    {hostsChip(item)}
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     {statusPill(item, displayStatus, "shrink-0")}
@@ -406,6 +504,9 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }
                   </span>
                 </div>
               </div>
+              {expanded.has(item.id) && !isDesktop && (
+                <div className="border-t border-l-[3px] border-l-primary bg-muted/30 px-3 py-3">{panelFor(item)}</div>
+              )}
             </li>
           );
         })}
@@ -425,19 +526,30 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }
         </thead>
         <tbody>
           {sortedItems.map((item) => {
-            const cveCount = parseCveCount(item.cves);
             const displayStatus = getDisplayStatus(item);
+            const isOpen = expanded.has(item.id);
             const eolPast = isEolPast(item.eolDate);
             const itemTags = parseTags(item.tags);
             return (
+            <Fragment key={item.id}>
             <tr
-              key={item.id}
-              className="border-b last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
-              onClick={() => setDetailItemId(item.id)}
+              data-row-id={item.id}
+              tabIndex={0}
+              aria-expanded={isOpen}
+              className={cn(
+                "border-b last:border-0 hover:bg-muted/50 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2",
+                isOpen && "bg-primary/5 hover:bg-primary/10 [&>td:first-child]:shadow-[inset_3px_0_0_hsl(var(--primary))]"
+              )}
+              onClick={() => toggleRow(item.id)}
+              onKeyDown={(e) => rowKeyDown(e, item.id)}
             >
-              <td className="py-3 pr-4 pl-6">
+              <td className="py-3 pr-4 pl-3">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
+                    <ChevronRight
+                      className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-90 text-primary")}
+                      aria-hidden="true"
+                    />
                     <span
                       className="text-muted-foreground"
                       title={t.items.types[item.type as keyof typeof t.items.types] || item.type}
@@ -454,12 +566,7 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }
                         title={t.itemDetail.bptTooltip}
                       />
                     )}
-                    {cveCount > 0 && (
-                      <Tag tone="danger">
-                        <Shield aria-hidden="true" />
-                        {cveCount} CVE
-                      </Tag>
-                    )}
+                    {vulnChips(item)}
                     {eolPast && (
                       <Tag tone="warning">
                         <AlertTriangle aria-hidden="true" />
@@ -478,10 +585,11 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }
                       </span>
                     )}
                   </div>
-                  {item.userNote && (
-                    <p className="text-[11px] text-muted-foreground ml-6 truncate max-w-[36rem]">
-                      {item.userNote}
-                    </p>
+                  {(Boolean(item.userNote) || (item.vulnSummary?.hostCount ?? 0) > 0) && (
+                    <div className="ml-12 flex items-center gap-2">
+                      {hostsChip(item)}
+                      {item.userNote && <p className="text-[11px] text-muted-foreground truncate max-w-[36rem]">{item.userNote}</p>}
+                    </div>
                   )}
                 </div>
               </td>
@@ -534,6 +642,14 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }
                 </div>
               </td>
             </tr>
+            {isOpen && isDesktop && (
+              <tr className="border-b bg-muted/30 hover:bg-muted/30">
+                <td colSpan={6} className="border-l-[3px] border-l-primary px-4 py-4 pl-10">
+                  {panelFor(item)}
+                </td>
+              </tr>
+            )}
+            </Fragment>
             );
           })}
         </tbody>
@@ -564,11 +680,6 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }
               })
             : Promise.resolve(false)
         }
-      />
-      <ItemDetailModal
-        open={!!detailItemId}
-        onClose={() => setDetailItemId(null)}
-        itemId={detailItemId}
       />
     </div>
   );

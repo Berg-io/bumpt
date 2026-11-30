@@ -4,6 +4,10 @@ import { withAuth } from "@/lib/middleware-auth";
 import { updateItemSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
 import { computeInternalScore } from "@/lib/risk-score";
+import { getItemVulnerabilityDetail } from "@/lib/vulnerability-views";
+import { readCveScan } from "@/lib/vulnerabilities";
+import { getAppSetting } from "@/lib/settings";
+import { isCveEnrichmentEnabled } from "@/lib/cve-enrichment/settings";
 import type { JWTPayload } from "@/types";
 
 function isEolPast(eolDate: string | null | undefined): boolean {
@@ -41,7 +45,19 @@ export const GET = withAuth(
     let parsedTags: string[] = [];
     try { parsedTags = item.tags ? JSON.parse(item.tags) : []; } catch { /* empty */ }
 
-    return NextResponse.json({ ...item, tags: parsedTags });
+    const [{ vulnerabilities, hosts }, enrichmentSetting] = await Promise.all([
+      getItemVulnerabilityDetail(id),
+      getAppSetting("cve_enrichment_enabled"),
+    ]);
+    const cveScan = readCveScan(
+      item.rawMetadata,
+      item.currentVersion,
+      isCveEnrichmentEnabled(enrichmentSetting),
+      // A failed version check never starts the CVE lookup: nothing to wait for.
+      Boolean(item.sourceId) && !item.lastCheckError
+    );
+
+    return NextResponse.json({ ...item, tags: parsedTags, vulnerabilities, hosts, cveScan });
   },
   { roles: ["VIEWER"] }
 );

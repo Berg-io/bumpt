@@ -2,11 +2,14 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
-import { Monitor, RefreshCw } from "lucide-react";
+import { Bug, Monitor, Package, RefreshCw, Search } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { StatusOverview } from "@/components/dashboard/status-overview";
 import { FilterBar } from "@/components/dashboard/filter-bar";
 import { ItemsTable } from "@/components/dashboard/items-table";
+import { VulnerabilitiesTable } from "@/components/dashboard/vulnerabilities-table";
+import { MachinesTable } from "@/components/dashboard/machines-table";
+import { cn } from "@/utils/cn";
 import type { DecisionFields } from "@/components/dashboard/row-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -42,6 +45,8 @@ interface MonitoredItem extends DecisionFields {
   source?: { id: string; name: string; type: string } | null;
 }
 
+type DashboardView = "software" | "vulns" | "machines";
+
 export default function DashboardPage() {
   const [items, setItems] = useState<MonitoredItem[]>([]);
   // All monitored items, unfiltered: the counters always describe the whole fleet.
@@ -57,6 +62,32 @@ export default function DashboardPage() {
   const agentsAvailable = !!license?.valid && license.edition === "professional";
   const [filterStatus, setFilterStatus] = useState("");
   const [search, setSearch] = useState("");
+  // "software": one row per item; "vulns": one row per open CVE.
+  const [view, setView] = useState<DashboardView>("software");
+  const [expandItemId, setExpandItemId] = useState<string | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("view");
+    if (requested === "vulns" || requested === "machines") setView(requested);
+    const item = params.get("item");
+    if (item) setExpandItemId(item);
+  }, []);
+  const switchView = (next: DashboardView) => {
+    setView(next);
+    const url = new URL(window.location.href);
+    if (next !== "software") url.searchParams.set("view", next);
+    else url.searchParams.delete("view");
+    url.searchParams.delete("item");
+    window.history.replaceState(null, "", url);
+  };
+  /** From the CVE or machine view: back to the software list with that item unfolded. */
+  const openItem = (id: string) => {
+    const target = allItems.find((i) => i.id === id);
+    setSearch(target?.name ?? "");
+    setPage(1);
+    setExpandItemId(id);
+    switchView("software");
+  };
   const [checkingAll, setCheckingAll] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const t = useTranslation();
@@ -64,14 +95,24 @@ export default function DashboardPage() {
   const readOnly = user?.role === "VIEWER";
   const { toast } = useToast();
 
+  const itemsRef = useRef<MonitoredItem[]>([]);
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+  useEffect(() => () => {
+    if (refreshTimer.current) clearTimeout(refreshTimer.current);
+  }, []);
+
   const patchItemInState = useCallback((patched: Partial<MonitoredItem> & { id: string }) => {
     setItems((prev) =>
       prev.map((item) => (item.id === patched.id ? { ...item, ...patched } : item))
     );
   }, []);
 
-  const fetchItems = useCallback(async () => {
-    setLoading(true);
+  /** silent: refresh in place, without the spinner that would fold the open bands. */
+  const fetchItems = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) setLoading(true);
     const params = new URLSearchParams();
     if (filterType) params.set("type", filterType);
     if (filterOrigin) params.set("origin", filterOrigin);
@@ -119,7 +160,7 @@ export default function DashboardPage() {
   }, [filterType, filterOrigin, filterStatus, search]);
 
   useEffect(() => {
-    const interval = setInterval(fetchItems, 60000);
+    const interval = setInterval(() => fetchItems({ silent: true }), 60000);
     return () => clearInterval(interval);
   }, [fetchItems]);
 
@@ -141,7 +182,15 @@ export default function DashboardPage() {
       try {
         const payload = JSON.parse(event.data) as { item?: MonitoredItem };
         if (payload.item?.id) {
-          patchItemInState(payload.item);
+          const patched = payload.item;
+          const before = itemsRef.current.find((item) => item.id === patched.id);
+          patchItemInState(patched);
+          // The event carries the item without its CVE summary: when a CVE
+          // lookup changed the CVE set, the list is loaded again (debounced).
+          if (before && "cves" in patched && (before.cves ?? null) !== (patched.cves ?? null)) {
+            if (refreshTimer.current) clearTimeout(refreshTimer.current);
+            refreshTimer.current = setTimeout(() => fetchItems({ silent: true }), 1500);
+          }
         }
       } catch {
         // Ignore malformed stream payloads.
@@ -157,7 +206,7 @@ export default function DashboardPage() {
       } catch {
         // Keep UI resilient if event payload is malformed.
       } finally {
-        fetchItems();
+        fetchItems({ silent: true });
       }
     };
 
@@ -312,6 +361,53 @@ export default function DashboardPage() {
 
         <Card>
           <CardContent className="p-0">
+            <div className="flex flex-wrap items-center gap-3 px-4 pt-4 lg:px-6 lg:pt-6">
+              <div role="tablist" aria-label={t.vulnDetail.viewLabel} className="inline-flex rounded-lg border bg-background p-0.5">
+                {([
+                  ["software", Package, t.vulnDetail.viewSoftware],
+                  ["vulns", Bug, t.vulnDetail.viewVulns],
+                  // Machines come from collection agents (Professional edition).
+                  ...(agentsAvailable ? ([["machines", Monitor, t.vulnDetail.viewMachines]] as const) : []),
+                ] as const).map(([key, Icon, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={view === key}
+                    onClick={() => switchView(key)}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors",
+                      view === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden="true" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {view !== "software" && (
+                <div className="relative w-full sm:ml-auto sm:w-72">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t.vulnDetail.cveSearch}
+                    className="h-9 w-full rounded-md border bg-background pl-8 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </div>
+              )}
+            </div>
+            {view !== "software" ? (
+              <div className="pb-3 pt-4">
+                {view === "vulns" ? (
+                  <VulnerabilitiesTable search={search} onOpenItem={openItem} />
+                ) : (
+                  <MachinesTable search={search} onOpenItem={openItem} />
+                )}
+              </div>
+            ) : (
+            <>
             <div className="p-4 lg:p-6">
               <FilterBar
                 type={filterType}
@@ -339,7 +435,13 @@ export default function DashboardPage() {
             ) : (
               <div className="space-y-3">
                 <div id="printable-table" className="w-full">
-                  <ItemsTable items={items} onRefresh={fetchItems} onItemPatched={patchItemInState} readOnly={readOnly} />
+                  <ItemsTable
+                    items={items}
+                    onRefresh={fetchItems}
+                    onItemPatched={patchItemInState}
+                    readOnly={readOnly}
+                    initialExpandedId={expandItemId}
+                  />
                 </div>
                 <PaginationControls
                   page={page}
@@ -351,6 +453,8 @@ export default function DashboardPage() {
                   }}
                 />
               </div>
+            )}
+            </>
             )}
           </CardContent>
         </Card>

@@ -138,6 +138,13 @@ model ItemVulnerability {
   publishedAt       DateTime? @map("published_at")
   fixedVersion      String?   @map("fixed_version")
   sources           String    @default("[]")
+  /// CVSS v3/v4 vector, for the attack vector shown in the detail.
+  cvssVector        String?   @map("cvss_vector")
+  /// Comma-separated CWE ids ("CWE-787,CWE-416").
+  cwe               String?
+  /// JSON array of { url, type } links (advisory, patch, exploit, other).
+  references        String?   @map("reference_links")
+  exploitPublic     Boolean   @default(false) @map("exploit_public")
   affectedVersion   String?   @map("affected_version")
   firstDetectedAt   DateTime  @default(now()) @map("first_detected_at")
   lastSeenAt        DateTime  @default(now()) @map("last_seen_at")
