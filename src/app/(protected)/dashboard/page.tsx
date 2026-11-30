@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/header";
 import { StatusOverview } from "@/components/dashboard/status-overview";
 import { FilterBar } from "@/components/dashboard/filter-bar";
 import { ItemsTable } from "@/components/dashboard/items-table";
+import type { DecisionFields } from "@/components/dashboard/row-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PaginationControls } from "@/components/ui/pagination-controls";
@@ -17,7 +18,7 @@ import { useLicense } from "@/hooks/use-license";
 import { exportToCsv } from "@/utils/csv";
 import { isItemAtRisk, parseCveCount, getDisplayStatus } from "@/lib/item-classification";
 
-interface MonitoredItem {
+interface MonitoredItem extends DecisionFields {
   id: string;
   name: string;
   userNote?: string | null;
@@ -338,7 +339,7 @@ export default function DashboardPage() {
             ) : (
               <div className="space-y-3">
                 <div id="printable-table" className="w-full">
-                  <ItemsTable items={items} onRefresh={fetchItems} readOnly={readOnly} />
+                  <ItemsTable items={items} onRefresh={fetchItems} onItemPatched={patchItemInState} readOnly={readOnly} />
                 </div>
                 <PaginationControls
                   page={page}

@@ -2,9 +2,6 @@
 
 import { useState, useMemo } from "react";
 import {
-  RefreshCw,
-  CheckCheck,
-  Check,
   Package,
   Server,
   Container,
@@ -26,9 +23,8 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
+  Loader2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { IconButton } from "@/components/ui/icon-button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Tag, ScoreChip } from "@/components/ui/tag";
 import { ItemDetailModal } from "@/components/dashboard/item-detail-modal";
@@ -37,8 +33,17 @@ import { formatAppDate } from "@/lib/format-date";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/utils/cn";
 import { getDisplayStatus, getDisplayStatusOrder, parseCveCount } from "@/lib/item-classification";
+import { useAuth } from "@/hooks/use-auth";
+import {
+  AcceptRiskDialog,
+  DecisionPills,
+  RemediationDialog,
+  RowActionsMenu,
+  buildRowMenuGroups,
+  type DecisionFields,
+} from "@/components/dashboard/row-actions";
 
-interface MonitoredItem {
+interface MonitoredItem extends DecisionFields {
   id: string;
   name: string;
   userNote?: string | null;
@@ -64,7 +69,9 @@ interface MonitoredItem {
 interface ItemsTableProps {
   items: MonitoredItem[];
   onRefresh: () => void;
-  /** Read-only users (VIEWER) do not get the check / acknowledge buttons. */
+  /** Updates one row in place after a decision, without refetching the whole list. */
+  onItemPatched?: (item: Partial<MonitoredItem> & { id: string }) => void;
+  /** Read-only users (VIEWER) do not get the row actions menu. */
   readOnly?: boolean;
 }
 
@@ -145,24 +152,11 @@ function compareItems(a: MonitoredItem, b: MonitoredItem, key: SortKey, dir: Sor
   return dir === "asc" ? cmp : -cmp;
 }
 
-export function ItemsTable({ items, onRefresh, readOnly = false }: ItemsTableProps) {
+export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false }: ItemsTableProps) {
   const [checkingId, setCheckingId] = useState<string | null>(null);
-  // Short-lived per-row feedback after a manual check: a green tick (1.5 s) or a red warning (6 s).
-  const [checkResult, setCheckResult] = useState<Record<string, "ok" | "error">>({});
-  const [checkError, setCheckError] = useState<Record<string, string>>({});
-  const flashResult = (id: string, result: "ok" | "error", message?: string) => {
-    setCheckResult((r) => ({ ...r, [id]: result }));
-    if (message) setCheckError((e) => ({ ...e, [id]: message }));
-    setTimeout(
-      () => setCheckResult((r) => {
-        const next = { ...r };
-        delete next[id];
-        return next;
-      }),
-      result === "ok" ? 1500 : 6000
-    );
-  };
-  const [acknowledgingId, setAcknowledgingId] = useState<string | null>(null);
+  const [riskDialogItem, setRiskDialogItem] = useState<MonitoredItem | null>(null);
+  const [remediationDialogItem, setRemediationDialogItem] = useState<MonitoredItem | null>(null);
+  const { user } = useAuth();
   const [detailItemId, setDetailItemId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
@@ -193,23 +187,19 @@ export function ItemsTable({ items, onRefresh, readOnly = false }: ItemsTablePro
       const res = await fetch(`/api/items/${id}/check`, { method: "POST" });
       if (res.ok) {
         toast(`${itemName}: ${t.dashboard.checkNow} ✓`, "success");
-        flashResult(id, "ok");
         onRefresh();
       } else {
         const data = await res.json();
         toast(`${itemName}: ${data.error || t.dashboard.checkFailed}`, "error");
-        flashResult(id, "error", data.error);
       }
     } catch {
       toast(`${itemName}: ${t.common.networkError}`, "error");
-      flashResult(id, "error", t.common.networkError);
     } finally {
       setCheckingId(null);
     }
   };
 
   const handleAcknowledge = async (id: string) => {
-    setAcknowledgingId(id);
     try {
       const res = await fetch(`/api/items/${id}/acknowledge`, { method: "POST" });
       if (res.ok) {
@@ -221,10 +211,76 @@ export function ItemsTable({ items, onRefresh, readOnly = false }: ItemsTablePro
       }
     } catch {
       toast(t.common.networkError, "error");
-    } finally {
-      setAcknowledgingId(null);
     }
   };
+
+  /** Calls a decision endpoint, patches the row with the answer and shows a toast. */
+  const sendDecision = async (
+    id: string,
+    path: "risk-acceptance" | "remediation",
+    method: "POST" | "DELETE",
+    successMessage: string,
+    body?: unknown
+  ): Promise<boolean> => {
+    try {
+      const res = await fetch(`/api/items/${id}/${path}`, {
+        method,
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || t.common.error, "error");
+        return false;
+      }
+      toast(successMessage, "success");
+      if (onItemPatched) onItemPatched({ ...data, id });
+      else onRefresh();
+      return true;
+    } catch {
+      toast(t.common.networkError, "error");
+      return false;
+    }
+  };
+
+  const menuFor = (item: MonitoredItem) => (
+    <RowActionsMenu
+      itemName={item.name}
+      groups={buildRowMenuGroups({
+        item,
+        t,
+        onCheck: () => handleCheck(item.id),
+        onAcknowledge: () => handleAcknowledge(item.id),
+        onAcceptRisk: () => setRiskDialogItem(item),
+        onRevokeRisk: () => sendDecision(item.id, "risk-acceptance", "DELETE", t.rowActions.riskRevokedToast),
+        onRemediation: () => setRemediationDialogItem(item),
+        onCloseRemediation: () => sendDecision(item.id, "remediation", "DELETE", t.rowActions.remediationClosedToast),
+        onDetails: () => setDetailItemId(item.id),
+      })}
+    />
+  );
+
+  /** While a manual check runs, the status pill says so (no spinning icon in the actions column). */
+  const statusPill = (item: MonitoredItem, displayStatus: ReturnType<typeof getDisplayStatus>, className?: string) =>
+    checkingId === item.id ? (
+      <span
+        className={cn(
+          "inline-flex h-6 items-center gap-1.5 rounded-full border border-st-neutral-border bg-st-neutral-bg px-2 text-xs font-medium text-st-neutral",
+          className
+        )}
+        aria-live="polite"
+      >
+        <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+        {t.rowActions.checking}
+      </span>
+    ) : (
+      <StatusBadge
+        status={displayStatus}
+        label={statusLabel(displayStatus)}
+        className={className}
+        title={item.lastCheckError ? `${t.dashboard.checkFailed}: ${item.lastCheckError}` : undefined}
+      />
+    );
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return t.dashboard.neverChecked;
@@ -322,13 +378,16 @@ export function ItemsTable({ items, onRefresh, readOnly = false }: ItemsTablePro
                       </Tag>
                     )}
                   </div>
-                  <StatusBadge
-                    status={displayStatus}
-                    label={statusLabel(displayStatus)}
-                    className="shrink-0"
-                    title={item.lastCheckError ?? undefined}
-                  />
+                  <div className="flex shrink-0 items-center gap-1">
+                    {statusPill(item, displayStatus, "shrink-0")}
+                    {!readOnly && <span onClick={(e) => e.stopPropagation()}>{menuFor(item)}</span>}
+                  </div>
                 </div>
+                {(item.riskAcceptedUntil || item.remediationOwner) && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <DecisionPills item={item} />
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-3">
                   <span className="min-w-0 truncate text-sm">
                     {outdated ? (
@@ -346,33 +405,6 @@ export function ItemsTable({ items, onRefresh, readOnly = false }: ItemsTablePro
                     {formatDate(item.lastChecked)}
                   </span>
                 </div>
-                {!readOnly && (
-                  <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-                    {item.checkMethod !== "manual" && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => handleCheck(item.id)}
-                        disabled={checkingId === item.id}
-                        aria-busy={checkingId === item.id || undefined}
-                      >
-                        <RefreshCw className={cn(checkingId === item.id && "animate-spin")} />
-                        {t.dashboard.checkNow}
-                      </Button>
-                    )}
-                    {item.status !== "up_to_date" && outdated && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => handleAcknowledge(item.id)}
-                        loading={acknowledgingId === item.id}
-                      >
-                        <CheckCheck />
-                        {t.dashboard.acknowledge}
-                      </Button>
-                    )}
-                  </div>
-                )}
               </div>
             </li>
           );
@@ -465,11 +497,10 @@ export function ItemsTable({ items, onRefresh, readOnly = false }: ItemsTablePro
                 )}
               </td>
               <td className="py-3 pr-4">
-                <StatusBadge
-                  status={displayStatus}
-                  label={statusLabel(displayStatus)}
-                  title={item.lastCheckError ? `${t.dashboard.checkFailed}: ${item.lastCheckError}` : undefined}
-                />
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {statusPill(item, displayStatus)}
+                  <DecisionPills item={item} />
+                </div>
               </td>
               <td className="py-3 pr-4 hidden md:table-cell">
                 <div className="text-xs leading-tight">
@@ -498,38 +529,8 @@ export function ItemsTable({ items, onRefresh, readOnly = false }: ItemsTablePro
                 </span>
               </td>
               <td className="py-3 print-hide-action">
-                <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                  {!readOnly && item.checkMethod !== "manual" && (
-                    checkResult[item.id] === "ok" ? (
-                      <IconButton icon={Check} label={t.dashboard.checkNow} className="text-st-ok-dot" onClick={() => handleCheck(item.id)} />
-                    ) : checkResult[item.id] === "error" ? (
-                      <IconButton
-                        icon={AlertTriangle}
-                        label={`${t.dashboard.checkFailed}${checkError[item.id] ? `: ${checkError[item.id]}` : ""}`}
-                        className="text-destructive"
-                        onClick={() => handleCheck(item.id)}
-                      />
-                    ) : (
-                      <IconButton
-                        icon={RefreshCw}
-                        label={t.dashboard.checkNow}
-                        onClick={() => handleCheck(item.id)}
-                        disabled={checkingId === item.id}
-                        aria-busy={checkingId === item.id || undefined}
-                        iconClassName={cn(checkingId === item.id && "animate-spin")}
-                        className={cn(checkingId === item.id && "disabled:opacity-100")}
-                      />
-                    )
-                  )}
-                  {!readOnly && item.status !== "up_to_date" && item.latestVersion && item.currentVersion !== item.latestVersion && (
-                    <IconButton
-                      icon={CheckCheck}
-                      label={t.dashboard.acknowledge}
-                      tone="success"
-                      onClick={() => handleAcknowledge(item.id)}
-                      loading={acknowledgingId === item.id}
-                    />
-                  )}
+                <div className="flex items-center justify-end pr-2" onClick={(e) => e.stopPropagation()}>
+                  {!readOnly && menuFor(item)}
                 </div>
               </td>
             </tr>
@@ -538,6 +539,32 @@ export function ItemsTable({ items, onRefresh, readOnly = false }: ItemsTablePro
         </tbody>
       </table>
       </div>
+      <AcceptRiskDialog
+        open={!!riskDialogItem}
+        itemName={riskDialogItem?.name ?? ""}
+        onClose={() => setRiskDialogItem(null)}
+        onConfirm={(reason, until) =>
+          riskDialogItem
+            ? sendDecision(riskDialogItem.id, "risk-acceptance", "POST", t.rowActions.riskAcceptedToast, { reason, until })
+            : Promise.resolve(false)
+        }
+      />
+      <RemediationDialog
+        open={!!remediationDialogItem}
+        itemName={remediationDialogItem?.name ?? ""}
+        initial={remediationDialogItem}
+        defaultOwner={user?.email ?? ""}
+        onClose={() => setRemediationDialogItem(null)}
+        onConfirm={(owner, dueDate, note) =>
+          remediationDialogItem
+            ? sendDecision(remediationDialogItem.id, "remediation", "POST", t.rowActions.remediationSavedToast, {
+                owner,
+                dueDate,
+                note: note || null,
+              })
+            : Promise.resolve(false)
+        }
+      />
       <ItemDetailModal
         open={!!detailItemId}
         onClose={() => setDetailItemId(null)}

@@ -1,7 +1,7 @@
 import { cn } from "@/utils/cn";
 
 interface TagProps extends React.HTMLAttributes<HTMLSpanElement> {
-  tone?: "neutral" | "info" | "danger" | "warning" | "success";
+  tone?: "neutral" | "info" | "danger" | "warning" | "success" | "accepted";
   /** Monospace, for technical identifiers (module, provider, CVE id). */
   mono?: boolean;
 }
@@ -18,6 +18,7 @@ export function Tag({ tone = "neutral", mono, className, children, ...props }: T
         tone === "danger" && "border-st-bad-border bg-st-bad-bg text-st-bad",
         tone === "warning" && "border-st-warn-border bg-st-warn-bg text-st-warn",
         tone === "success" && "border-st-ok-border bg-st-ok-bg text-st-ok",
+        tone === "accepted" && "border-st-accepted-border bg-st-accepted-bg text-st-accepted",
         className
       )}
       {...props}
