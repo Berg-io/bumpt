@@ -205,6 +205,8 @@ export const fa: TranslationKeys = {
     nextRefreshIn: "به‌روزرسانی بعدی در",
     seconds: "ث",
     itemsMonitored: "مورد نظارت شده",
+    offline: "آفلاین",
+    refreshFailed: "به‌روزرسانی ناموفق بود",
     enterFullscreen: "تمام صفحه",
     vulnsShort: "Vulns",
     bptShort: "BPT",

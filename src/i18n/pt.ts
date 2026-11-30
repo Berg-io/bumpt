@@ -205,6 +205,8 @@ export const pt: TranslationKeys = {
     nextRefreshIn: "Próxima atualização em",
     seconds: "s",
     itemsMonitored: "itens monitorados",
+    offline: "Offline",
+    refreshFailed: "falha na atualização",
     enterFullscreen: "Tela cheia",
     vulnsShort: "Vulns",
     bptShort: "BPT",

@@ -205,6 +205,8 @@ export const zh: TranslationKeys = {
     nextRefreshIn: "下次刷新",
     seconds: "秒",
     itemsMonitored: "个监控项",
+    offline: "离线",
+    refreshFailed: "刷新失败",
     enterFullscreen: "全屏显示",
     vulnsShort: "Vulns",
     bptShort: "BPT",

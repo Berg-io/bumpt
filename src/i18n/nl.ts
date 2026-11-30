@@ -205,6 +205,8 @@ export const nl: TranslationKeys = {
     nextRefreshIn: "Volgende verversing over",
     seconds: "s",
     itemsMonitored: "gemonitorde items",
+    offline: "Offline",
+    refreshFailed: "vernieuwen mislukt",
     enterFullscreen: "Volledig scherm",
     vulnsShort: "Vulns",
     bptShort: "BPT",

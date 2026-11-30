@@ -169,8 +169,8 @@ body {
 }
 
 @keyframes noc-critical-pulse {
-  0%, 100% { border-color: hsl(var(--critical) / 0.3); }
-  50% { border-color: hsl(var(--critical) / 0.7); }
+  0%, 100% { border-color: hsl(var(--st-bad-border)); }
+  50% { border-color: hsl(var(--st-bad-dot)); }
 }
 
 .noc-critical-card {

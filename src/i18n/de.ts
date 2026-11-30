@@ -203,6 +203,8 @@ export const de = {
     nextRefreshIn: "Nächste Aktualisierung in",
     seconds: "s",
     itemsMonitored: "überwachte Elemente",
+    offline: "Offline",
+    refreshFailed: "Aktualisierung fehlgeschlagen",
     enterFullscreen: "Vollbild aktivieren",
     vulnsShort: "Vulns",
     bptShort: "BPT",

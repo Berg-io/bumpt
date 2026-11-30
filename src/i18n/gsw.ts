@@ -205,6 +205,8 @@ export const gsw: TranslationKeys = {
     nextRefreshIn: "Nöchschti Aktualisierig in",
     seconds: "s",
     itemsMonitored: "überwachti Elemänt",
+    offline: "Offline",
+    refreshFailed: "Aktualisierig fählgschlage",
     enterFullscreen: "Vollbild aktiviere",
     vulnsShort: "Vulns",
     bptShort: "BPT",

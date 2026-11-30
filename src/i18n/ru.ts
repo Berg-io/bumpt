@@ -205,6 +205,8 @@ export const ru: TranslationKeys = {
     nextRefreshIn: "Следующее обновление через",
     seconds: "с",
     itemsMonitored: "отслеживаемых элементов",
+    offline: "Нет связи",
+    refreshFailed: "ошибка обновления",
     enterFullscreen: "Полный экран",
     vulnsShort: "Vulns",
     bptShort: "BPT",

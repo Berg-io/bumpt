@@ -205,6 +205,8 @@ export const tr: TranslationKeys = {
     nextRefreshIn: "Sonraki güncelleme",
     seconds: "sn",
     itemsMonitored: "izlenen öğe",
+    offline: "Çevrimdışı",
+    refreshFailed: "yenileme başarısız",
     enterFullscreen: "Tam ekran",
     vulnsShort: "Vulns",
     bptShort: "BPT",

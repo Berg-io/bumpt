@@ -205,6 +205,8 @@ export const ja: TranslationKeys = {
     nextRefreshIn: "次の更新まで",
     seconds: "秒",
     itemsMonitored: "監視項目",
+    offline: "オフライン",
+    refreshFailed: "更新に失敗しました",
     enterFullscreen: "全画面表示",
     vulnsShort: "Vulns",
     bptShort: "BPT",
