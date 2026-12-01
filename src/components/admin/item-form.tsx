@@ -41,12 +41,23 @@ interface ItemFormProps {
   item?: ItemData | null;
 }
 
+/**
+ * "Chocolatey (Windows)" rather than "Chocolatey (Chocolatey (Windows))": the type label of a
+ * built-in source usually repeats its name, so only show it when it adds something.
+ */
+function sourceOptionLabel(name: string, typeLabel: string): string {
+  if (!typeLabel || typeLabel === name) return name;
+  if (typeLabel.toLowerCase().startsWith(name.toLowerCase())) return typeLabel;
+  return `${name} (${typeLabel})`;
+}
+
 const EMPTY_ITEM: ItemData = {
   name: "",
   userNote: "",
   type: "software",
-  currentVersion: "0.0.0",
-  latestVersion: "0.0.0",
+  // Empty, not "0.0.0": a placeholder version would be matched against every CVE.
+  currentVersion: "",
+  latestVersion: "",
   checkMethod: "manual",
   checkConfig: "",
   sourceId: "",
@@ -315,7 +326,7 @@ export function ItemForm({ open, onClose, onSave, item }: ItemFormProps) {
     { value: "", label: t.items.noSource },
     ...sources.map((s) => ({
       value: s.id,
-      label: `${s.name} (${t.sources.types[s.type as keyof typeof t.sources.types] || s.type})`,
+      label: sourceOptionLabel(s.name, t.sources.types[s.type as keyof typeof t.sources.types] || s.type),
     })),
   ];
 
@@ -926,6 +937,7 @@ export function ItemForm({ open, onClose, onSave, item }: ItemFormProps) {
             value={data.currentVersion}
             onChange={(e) => setData({ ...data, currentVersion: e.target.value })}
             placeholder="1.0.0"
+            required
           />
           <Input
             id="latestVersion"
@@ -933,6 +945,9 @@ export function ItemForm({ open, onClose, onSave, item }: ItemFormProps) {
             value={data.latestVersion}
             onChange={(e) => setData({ ...data, latestVersion: e.target.value })}
             placeholder={data.sourceId ? t.items.latestVersionAuto : "1.0.0"}
+            // With a source, the latest version is whatever the source returns.
+            readOnly={Boolean(data.sourceId)}
+            className={data.sourceId ? "bg-muted/40 text-muted-foreground" : undefined}
           />
         </div>
 

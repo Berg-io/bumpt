@@ -29,6 +29,14 @@ const nextConfig: NextConfig = {
     // CORS for /api is handled in middleware.ts: the browser only accepts a single
     // origin in Access-Control-Allow-Origin, so it must be echoed per request.
   },
+  async redirects() {
+    // The admin pages live under /admin; their short paths are easy to type by hand.
+    return ["items", "sources", "agents", "users", "logs", "reports", "settings"].map((page) => ({
+      source: `/${page}`,
+      destination: `/admin/${page}`,
+      permanent: false,
+    }));
+  },
 };
 
 export default nextConfig;

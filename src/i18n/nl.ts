@@ -2,6 +2,7 @@ import type { TranslationKeys } from "./de";
 
 export const nl: TranslationKeys = {
   common: {
+    loadFailed: "Gegevens konden niet worden geladen",
     accessDenied: "Je hebt geen toegang tot deze pagina.",
     networkError: "Netwerkfout",
     save: "Opslaan",
@@ -175,6 +176,10 @@ export const nl: TranslationKeys = {
     remediationClosedToast: "Herstel afgesloten",
   },
   vulnDetail: {
+    worstCvePriority: "Prioriteit van de ergste CVE",
+    scanIncompleteHint: "Een kwetsbaarheidsbron gaf geen antwoord; de volgende controle probeert het opnieuw.",
+    noVulnsIncomplete: "Kwetsbaarheden onbekend: de zoekopdracht is niet voltooid, dus dit is geen schoon resultaat.",
+    scanIncomplete: "Onbekend: zoekopdracht onvolledig",
     levels: {
       critical: "Kritiek",
       high: "Hoog",
@@ -297,6 +302,7 @@ export const nl: TranslationKeys = {
     colSoftwareCount: "Software",
   },
   dashboard: {
+    awaitingFirstCheck: "Wacht op eerste controle",
     version: "Versie",
     riskColumnHint: "BPT: interne risicoscore (0–100) op basis van CVE's en context. Ext: externe score (bijv. CVSS).",
     atRiskFilter: "Risico (kwetsbaar of EOL)",
@@ -336,6 +342,7 @@ export const nl: TranslationKeys = {
     notAvailable: "N/A",
   },
   items: {
+    dangerZone: "Gevarenzone: verwijdert alle bewaakte items met hun geschiedenis.",
     notePlaceholder: "bijv. HA-paar, datacenter 2",
     note: "Notitie",
     statusAuto: "Wordt na elke controle automatisch berekend.",
@@ -710,7 +717,7 @@ export const nl: TranslationKeys = {
       bitbucketToken: "Bitbucket App-wachtwoord",
       bitbucketTokenHint: "Gebruikersnaam en app-wachtwoord voor de Bitbucket Cloud API (formaat: username:app_password)",
       wingetApiKey: "Winget API-sleutel",
-      wingetApiKeyHint: "API-sleutel van winget.run voor Windows-pakketzoeken",
+      wingetApiKeyHint: "Niet meer gebruikt: WinGet-versies worden gelezen uit de repository microsoft/winget-pkgs (een GitHub-token voorkomt limieten)",
       nvdApiKey: "NVD API-sleutel",
       nvdApiKeyHint: "Gratis API-sleutel van NVD/NIST (verhoogt de rate limit). Aanvragen op",
       paidServicesTitle: "Betaalde diensten (optioneel)",
@@ -1144,6 +1151,7 @@ export const nl: TranslationKeys = {
     invalidCode: "Ongeldige code",
   },
   agents: {
+    behindCount: "{count} achter",
     title: "Agents",
     subtitle: "Machines die hun geïnstalleerde software melden",
     addAgent: "Nieuwe agent",
@@ -1160,7 +1168,7 @@ export const nl: TranslationKeys = {
     lastReport: "Laatste rapport",
     never: "Nooit",
     software: "Software",
-    pendingUpdates: "Openstaande updates",
+    pendingUpdates: "Windows-updates",
     details: "Details",
     rotate: "Nieuw token",
     rotateConfirm: "Een nieuw token aanmaken? Het huidige token werkt direct niet meer.",
@@ -1209,7 +1217,7 @@ export const nl: TranslationKeys = {
     monitoredBadge: "Gevolgd",
     notMonitoredBadge: "Niet gevolgd",
     versionSource: "Versiebron",
-    noVersionSource: "Geen (kies er een op het item)",
+    noVersionSource: "Geen bekend: monitor het en kies er een op het item",
     latestVersion: "Nieuwste versie",
     version: "Versie",
     searchSoftware: "Programma zoeken",

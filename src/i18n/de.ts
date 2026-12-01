@@ -1,5 +1,6 @@
 export const de = {
   common: {
+    loadFailed: "Fehler beim Laden",
     accessDenied: "Sie haben keinen Zugriff auf diese Seite.",
     networkError: "Netzwerkfehler",
     save: "Speichern",
@@ -173,6 +174,10 @@ export const de = {
     remediationClosedToast: "Behebung abgeschlossen",
   },
   vulnDetail: {
+    worstCvePriority: "Priorität der schlimmsten CVE",
+    scanIncompleteHint: "Eine Schwachstellenquelle hat bei der letzten Abfrage nicht geantwortet; die nächste Prüfung versucht es erneut.",
+    noVulnsIncomplete: "Schwachstellen unbekannt: Die Abfrage wurde nicht abgeschlossen, das Ergebnis ist also nicht sauber.",
+    scanIncomplete: "Unbekannt: Abfrage unvollständig",
     levels: {
       critical: "Kritisch",
       high: "Hoch",
@@ -295,6 +300,7 @@ export const de = {
     colSoftwareCount: "Software",
   },
   dashboard: {
+    awaitingFirstCheck: "Erste Prüfung ausstehend",
     version: "Version",
     riskColumnHint: "BPT: interner Risikowert (0–100) aus CVEs und Kontext. Ext: externer Wert (z. B. CVSS).",
     atRiskFilter: "Gefährdet (verwundbar oder EOL)",
@@ -334,6 +340,7 @@ export const de = {
     notAvailable: "N/A",
   },
   items: {
+    dangerZone: "Gefahrenbereich: entfernt alle überwachten Elemente samt Verlauf.",
     notePlaceholder: "z. B. HA-Paar, Rechenzentrum 2",
     note: "Notiz",
     statusAuto: "Wird nach jeder Prüfung automatisch berechnet.",
@@ -708,7 +715,7 @@ export const de = {
       bitbucketToken: "Bitbucket App-Passwort",
       bitbucketTokenHint: "Benutzername und App-Passwort für die Bitbucket Cloud API (Format: username:app_password)",
       wingetApiKey: "Winget API-Schlüssel",
-      wingetApiKeyHint: "API-Schlüssel von winget.run für Windows-Paketsuche",
+      wingetApiKeyHint: "Nicht mehr verwendet: WinGet-Versionen werden aus dem Repository microsoft/winget-pkgs gelesen (ein GitHub-Token vermeidet Ratenlimits)",
       nvdApiKey: "NVD API-Schlüssel",
       nvdApiKeyHint: "Kostenloser API-Schlüssel von NVD/NIST (erhöht das Rate-Limit). Beantragen bei",
       paidServicesTitle: "Kostenpflichtige Dienste (optional)",
@@ -1142,6 +1149,7 @@ export const de = {
     invalidCode: "Ungültiger Code",
   },
   agents: {
+    behindCount: "{count} veraltet",
     title: "Agents",
     subtitle: "Rechner, die ihre installierte Software melden",
     addAgent: "Neuer Agent",
@@ -1158,7 +1166,7 @@ export const de = {
     lastReport: "Letzter Bericht",
     never: "Nie",
     software: "Software",
-    pendingUpdates: "Ausstehende Updates",
+    pendingUpdates: "Windows-Updates",
     details: "Details",
     rotate: "Neues Token",
     rotateConfirm: "Neues Token erzeugen? Das aktuelle Token funktioniert sofort nicht mehr.",
@@ -1207,7 +1215,7 @@ export const de = {
     monitoredBadge: "Überwacht",
     notMonitoredBadge: "Nicht überwacht",
     versionSource: "Versionsquelle",
-    noVersionSource: "Keine (am Item festlegen)",
+    noVersionSource: "Keine bekannt: überwachen, dann am Element eine wählen",
     latestVersion: "Neueste Version",
     version: "Version",
     searchSoftware: "Programm suchen",

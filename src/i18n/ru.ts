@@ -2,6 +2,7 @@ import type { TranslationKeys } from "./de";
 
 export const ru: TranslationKeys = {
   common: {
+    loadFailed: "Не удалось загрузить данные",
     accessDenied: "У вас нет доступа к этой странице.",
     networkError: "Ошибка сети",
     save: "Сохранить",
@@ -175,6 +176,10 @@ export const ru: TranslationKeys = {
     remediationClosedToast: "Устранение закрыто",
   },
   vulnDetail: {
+    worstCvePriority: "Приоритет худшей CVE",
+    scanIncompleteHint: "Источник уязвимостей не ответил; следующая проверка повторит попытку.",
+    noVulnsIncomplete: "Уязвимости неизвестны: поиск не завершён, результат ненадёжен.",
+    scanIncomplete: "Неизвестно: поиск не завершён",
     levels: {
       critical: "Критический",
       high: "Высокий",
@@ -297,6 +302,7 @@ export const ru: TranslationKeys = {
     colSoftwareCount: "ПО",
   },
   dashboard: {
+    awaitingFirstCheck: "Ожидает первой проверки",
     version: "Версия",
     riskColumnHint: "BPT: внутренняя оценка риска (0–100) по CVE и контексту. Ext: внешняя оценка (например, CVSS).",
     atRiskFilter: "Под угрозой (уязвимо или EOL)",
@@ -336,6 +342,7 @@ export const ru: TranslationKeys = {
     notAvailable: "N/A",
   },
   items: {
+    dangerZone: "Опасная зона: удаляет все отслеживаемые элементы вместе с историей.",
     notePlaceholder: "напр. HA-пара, ЦОД 2",
     note: "Заметка",
     statusAuto: "Рассчитывается автоматически после каждой проверки.",
@@ -710,7 +717,7 @@ export const ru: TranslationKeys = {
       bitbucketToken: "Пароль приложения Bitbucket",
       bitbucketTokenHint: "Имя пользователя и пароль приложения для Bitbucket Cloud API (формат: username:app_password)",
       wingetApiKey: "Winget API Key",
-      wingetApiKeyHint: "API-ключ с winget.run для поиска пакетов Windows",
+      wingetApiKeyHint: "Больше не используется: версии WinGet читаются из репозитория microsoft/winget-pkgs (токен GitHub снимает ограничения)",
       nvdApiKey: "API-ключ NVD",
       nvdApiKeyHint: "Бесплатный API-ключ от NVD/NIST (увеличивает лимит запросов). Запросить на",
       paidServicesTitle: "Платные сервисы (необязательно)",
@@ -1144,6 +1151,7 @@ export const ru: TranslationKeys = {
     invalidCode: "Неверный код",
   },
   agents: {
+    behindCount: "{count} устарели",
     title: "Агенты",
     subtitle: "Машины, сообщающие об установленном ПО",
     addAgent: "Новый агент",
@@ -1160,7 +1168,7 @@ export const ru: TranslationKeys = {
     lastReport: "Последний отчёт",
     never: "Никогда",
     software: "ПО",
-    pendingUpdates: "Ожидающие обновления",
+    pendingUpdates: "Обновления Windows",
     details: "Подробности",
     rotate: "Новый токен",
     rotateConfirm: "Создать новый токен? Текущий токен сразу перестанет работать.",

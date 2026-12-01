@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useTranslation, useLocale, SUPPORTED_LOCALES } from "@/i18n/config";
 import { useToast } from "@/components/ui/toast";
-import { COMMON_TIMEZONES, DATE_FORMATS, PAGE_SIZES, formatTzLabel } from "@/lib/display-options";
+import { COMMON_TIMEZONES, DATE_FORMATS, PAGE_SIZES, browserTimezone, formatTzLabel } from "@/lib/display-options";
 
 type PrefKey = "language" | "timezone" | "dateFormat" | "timeFormat" | "pageSize";
 type Prefs = Partial<Record<PrefKey, string>>;
@@ -115,7 +115,7 @@ export function DisplayPreferencesCard() {
             "timezone",
             g.timezone,
             COMMON_TIMEZONES.map((tz) => ({ value: tz, label: formatTzLabel(tz) })),
-            defaultOption(defaults.timezone ?? "UTC", formatTzLabel)
+            defaultOption(defaults.timezone ?? browserTimezone(), formatTzLabel)
           )}
           {field(
             "dateFormat",

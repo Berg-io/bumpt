@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkAuditDetails } from "@/lib/run-item-check";
 import { prisma } from "@/lib/prisma";
 import { checkItemVersion } from "@/lib/version-checkers";
 import { logAudit } from "@/lib/audit";
@@ -27,19 +28,14 @@ export async function POST(request: Request) {
     try {
       const result = await checkItemVersion(item);
       results.push({ id: item.id, name: item.name, ...result });
+      const updatedItem = await prisma.monitoredItem.findUnique({ where: { id: item.id } });
 
       await logAudit({
         action: "item.version_checked",
         entityType: "item",
         entityId: item.id,
         entityName: item.name,
-        details: {
-          previousLatest: item.latestVersion,
-          newLatest: result.latestVersion,
-          status: result.status,
-          changed: result.changed,
-          trigger: "cron",
-        },
+        details: checkAuditDetails(item, updatedItem, result, { trigger: "cron" }),
       });
     } catch (err) {
       results.push({

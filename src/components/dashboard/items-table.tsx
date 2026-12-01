@@ -35,7 +35,8 @@ import { useTranslation, useLocale, getHtmlLang, useDateSettings } from "@/i18n/
 import { formatAppDate } from "@/lib/format-date";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/utils/cn";
-import { getDisplayStatus, getDisplayStatusOrder, parseCveCount } from "@/lib/item-classification";
+import { hasNewerVersion } from "@/lib/version-utils";
+import { getDisplayStatus, getDisplayStatusOrder, isAwaitingFirstCheck, parseCveCount } from "@/lib/item-classification";
 import { useAuth } from "@/hooks/use-auth";
 import {
   AcceptRiskDialog,
@@ -56,6 +57,7 @@ interface MonitoredItem extends DecisionFields {
   checkMethod: string;
   status: string;
   lastChecked: string | null;
+  sourceId?: string | null;
   lastCheckError?: string | null;
   releaseNotes?: string | null;
   cves?: string | null;
@@ -320,7 +322,7 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false, 
 
   /** While a manual check runs, the status pill says so (no spinning icon in the actions column). */
   const statusPill = (item: MonitoredItem, displayStatus: ReturnType<typeof getDisplayStatus>, className?: string) =>
-    checkingId === item.id ? (
+    checkingId === item.id || isAwaitingFirstCheck(item) ? (
       <span
         className={cn(
           "inline-flex h-6 items-center gap-1.5 rounded-full border border-st-neutral-border bg-st-neutral-bg px-2 text-xs font-medium text-st-neutral",
@@ -329,7 +331,7 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false, 
         aria-live="polite"
       >
         <Loader2 className="size-3 animate-spin" aria-hidden="true" />
-        {t.rowActions.checking}
+        {checkingId === item.id ? t.rowActions.checking : t.dashboard.awaitingFirstCheck}
       </span>
     ) : (
       <StatusBadge
@@ -377,6 +379,12 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false, 
             </Tag>
           ))}
         {summary?.kev && <KevBadge />}
+        {cveCount === 0 && item.securityState === "unknown" && (
+          <Tag tone="warning" title={t.vulnDetail.scanIncompleteHint}>
+            <Shield aria-hidden="true" />
+            CVE ?
+          </Tag>
+        )}
       </>
     );
   };
@@ -398,7 +406,7 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false, 
       itemId={item.id}
       row={item}
       readOnly={readOnly}
-      onAcknowledge={item.latestVersion && item.currentVersion !== item.latestVersion ? () => handleAcknowledge(item.id) : undefined}
+      onAcknowledge={hasNewerVersion(item.currentVersion, item.latestVersion) ? () => handleAcknowledge(item.id) : undefined}
       onAcceptRisk={() => setRiskDialogItem(item)}
       onRevokeRisk={() => sendDecision(item.id, "risk-acceptance", "DELETE", t.rowActions.riskRevokedToast)}
       onRemediation={() => setRemediationDialogItem(item)}
@@ -443,7 +451,7 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false, 
       <ul className="divide-y xl:hidden print:hidden">
         {sortedItems.map((item) => {
           const displayStatus = getDisplayStatus(item);
-          const outdated = item.latestVersion && item.currentVersion && item.currentVersion !== item.latestVersion;
+          const outdated = hasNewerVersion(item.currentVersion, item.latestVersion);
           return (
             <li key={item.id}>
               <div
@@ -594,7 +602,7 @@ export function ItemsTable({ items, onRefresh, onItemPatched, readOnly = false, 
                 </div>
               </td>
               <td className="py-3 pr-4">
-                {item.latestVersion && item.currentVersion && item.currentVersion !== item.latestVersion ? (
+                {hasNewerVersion(item.currentVersion, item.latestVersion) ? (
                   <span className="inline-flex items-center gap-1.5 text-sm">
                     <code>{item.currentVersion}</code>
                     <span className="text-muted-foreground">→</span>

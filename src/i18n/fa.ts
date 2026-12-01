@@ -2,6 +2,7 @@ import type { TranslationKeys } from "./de";
 
 export const fa: TranslationKeys = {
   common: {
+    loadFailed: "بارگیری داده‌ها ممکن نشد",
     accessDenied: "شما به این صفحه دسترسی ندارید.",
     networkError: "خطای شبکه",
     save: "ذخیره",
@@ -175,6 +176,10 @@ export const fa: TranslationKeys = {
     remediationClosedToast: "رفع بسته شد",
   },
   vulnDetail: {
+    worstCvePriority: "اولویت بدترین CVE",
+    scanIncompleteHint: "یکی از منابع آسیب‌پذیری پاسخ نداد؛ بررسی بعدی دوباره تلاش می‌کند.",
+    noVulnsIncomplete: "آسیب‌پذیری‌ها نامشخص است: جستجو کامل نشد، پس این نتیجه قابل اتکا نیست.",
+    scanIncomplete: "نامشخص: جستجو ناقص است",
     levels: {
       critical: "بحرانی",
       high: "بالا",
@@ -297,6 +302,7 @@ export const fa: TranslationKeys = {
     colSoftwareCount: "نرم‌افزار",
   },
   dashboard: {
+    awaitingFirstCheck: "در انتظار اولین بررسی",
     version: "نسخه",
     riskColumnHint: "BPT: امتیاز ریسک داخلی (۰ تا ۱۰۰) بر اساس CVE و زمینه. Ext: امتیاز خارجی (مثلاً CVSS).",
     atRiskFilter: "در معرض خطر (آسیب‌پذیر یا EOL)",
@@ -336,6 +342,7 @@ export const fa: TranslationKeys = {
     notAvailable: "N/A",
   },
   items: {
+    dangerZone: "منطقه خطر: همه موارد پایش‌شده را همراه با سابقه‌شان حذف می‌کند.",
     notePlaceholder: "مثلاً جفت HA، دیتاسنتر ۲",
     note: "یادداشت",
     statusAuto: "پس از هر بررسی به‌طور خودکار محاسبه می‌شود.",
@@ -710,7 +717,7 @@ export const fa: TranslationKeys = {
       bitbucketToken: "رمز عبور برنامه Bitbucket",
       bitbucketTokenHint: "نام کاربری و رمز عبور برنامه برای API بیت‌باکت کلود (قالب: username:app_password)",
       wingetApiKey: "Winget API Key",
-      wingetApiKeyHint: "API key از winget.run برای جستجوی پکیج ویندوز",
+      wingetApiKeyHint: "دیگر استفاده نمی‌شود: نسخه‌های WinGet از مخزن microsoft/winget-pkgs خوانده می‌شوند (توکن GitHub از محدودیت نرخ جلوگیری می‌کند)",
       nvdApiKey: "کلید API NVD",
       nvdApiKeyHint: "کلید API رایگان از NVD/NIST (افزایش محدودیت درخواست). درخواست در",
       paidServicesTitle: "سرویس‌های پولی (اختیاری)",
@@ -1144,6 +1151,7 @@ export const fa: TranslationKeys = {
     invalidCode: "کد نامعتبر",
   },
   agents: {
+    behindCount: "{count} عقب‌مانده",
     title: "عامل‌ها",
     subtitle: "دستگاه‌هایی که نرم‌افزارهای نصب‌شده را گزارش می‌کنند",
     addAgent: "عامل جدید",
@@ -1160,7 +1168,7 @@ export const fa: TranslationKeys = {
     lastReport: "آخرین گزارش",
     never: "هرگز",
     software: "نرم‌افزار",
-    pendingUpdates: "به‌روزرسانی‌های در انتظار",
+    pendingUpdates: "به‌روزرسانی‌های ویندوز",
     details: "جزئیات",
     rotate: "توکن جدید",
     rotateConfirm: "توکن جدید ساخته شود؟ توکن فعلی بلافاصله از کار می‌افتد.",

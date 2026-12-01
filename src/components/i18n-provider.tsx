@@ -11,6 +11,7 @@ import {
   type SupportedLocale,
   type DateSettings,
 } from "@/i18n/config";
+import { browserTimezone } from "@/lib/display-options";
 
 const STORAGE_KEY = "app_language";
 
@@ -55,7 +56,9 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       if (!isCancelled() && s) {
         if (s.language && isSupportedLocale(s.language)) setLocale(s.language);
         setDateSettings({
-          timezone: s.timezone || DEFAULT_DATE_SETTINGS.timezone,
+          // No saved time zone: use the browser's, which is also what the General settings
+          // page pre-selects, so the page and the displayed dates agree.
+          timezone: s.timezone || browserTimezone(),
           dateFormat: s.dateFormat || DEFAULT_DATE_SETTINGS.dateFormat,
           timeFormat: s.timeFormat || DEFAULT_DATE_SETTINGS.timeFormat,
         });

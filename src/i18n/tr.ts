@@ -2,6 +2,7 @@ import type { TranslationKeys } from "./de";
 
 export const tr: TranslationKeys = {
   common: {
+    loadFailed: "Veriler yüklenemedi",
     accessDenied: "Bu sayfaya erişiminiz yok.",
     networkError: "Ağ hatası",
     save: "Kaydet",
@@ -175,6 +176,10 @@ export const tr: TranslationKeys = {
     remediationClosedToast: "Düzeltme kapatıldı",
   },
   vulnDetail: {
+    worstCvePriority: "En kötü CVE önceliği",
+    scanIncompleteHint: "Bir güvenlik açığı kaynağı yanıt vermedi; sonraki kontrol yeniden dener.",
+    noVulnsIncomplete: "Güvenlik açıkları bilinmiyor: arama tamamlanmadı, sonuç temiz sayılmaz.",
+    scanIncomplete: "Bilinmiyor: arama tamamlanmadı",
     levels: {
       critical: "Kritik",
       high: "Yüksek",
@@ -297,6 +302,7 @@ export const tr: TranslationKeys = {
     colSoftwareCount: "Yazılım",
   },
   dashboard: {
+    awaitingFirstCheck: "İlk kontrol bekleniyor",
     version: "Sürüm",
     riskColumnHint: "BPT: CVE'ler ve bağlamdan hesaplanan iç risk puanı (0–100). Ext: dış puan (ör. CVSS).",
     atRiskFilter: "Risk altında (savunmasız veya EOL)",
@@ -336,6 +342,7 @@ export const tr: TranslationKeys = {
     notAvailable: "N/A",
   },
   items: {
+    dangerZone: "Tehlikeli bölge: izlenen tüm öğeleri geçmişleriyle birlikte siler.",
     notePlaceholder: "ör. HA çifti, veri merkezi 2",
     note: "Not",
     statusAuto: "Her kontrolden sonra otomatik hesaplanır.",
@@ -710,7 +717,7 @@ export const tr: TranslationKeys = {
       bitbucketToken: "Bitbucket Uygulama Şifresi",
       bitbucketTokenHint: "Bitbucket Cloud API için kullanıcı adı ve uygulama şifresi (format: username:app_password)",
       wingetApiKey: "Winget API Key",
-      wingetApiKeyHint: "Windows paket araması için winget.run API anahtarı",
+      wingetApiKeyHint: "Artık kullanılmıyor: WinGet sürümleri microsoft/winget-pkgs deposundan okunur (GitHub belirteci hız sınırlarını önler)",
       nvdApiKey: "NVD API Anahtarı",
       nvdApiKeyHint: "NVD/NIST'den ücretsiz API anahtarı (istek limitini artırır). Başvuru adresi",
       paidServicesTitle: "Ücretli Hizmetler (isteğe bağlı)",
@@ -1144,6 +1151,7 @@ export const tr: TranslationKeys = {
     invalidCode: "Geçersiz kod",
   },
   agents: {
+    behindCount: "{count} geride",
     title: "Ajanlar",
     subtitle: "Kurulu yazılımlarını bildiren makineler",
     addAgent: "Yeni ajan",
@@ -1160,7 +1168,7 @@ export const tr: TranslationKeys = {
     lastReport: "Son rapor",
     never: "Hiç",
     software: "Yazılım",
-    pendingUpdates: "Bekleyen güncellemeler",
+    pendingUpdates: "Windows güncellemeleri",
     details: "Ayrıntılar",
     rotate: "Yeni belirteç",
     rotateConfirm: "Yeni bir belirteç oluşturulsun mu? Mevcut belirteç hemen çalışmaz hale gelir.",

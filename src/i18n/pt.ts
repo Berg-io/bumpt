@@ -2,6 +2,7 @@ import type { TranslationKeys } from "./de";
 
 export const pt: TranslationKeys = {
   common: {
+    loadFailed: "Não foi possível carregar os dados",
     accessDenied: "Você não tem acesso a esta página.",
     networkError: "Erro de rede",
     save: "Guardar",
@@ -175,6 +176,10 @@ export const pt: TranslationKeys = {
     remediationClosedToast: "Correção fechada",
   },
   vulnDetail: {
+    worstCvePriority: "Prioridade da pior CVE",
+    scanIncompleteHint: "Uma fonte de vulnerabilidades não respondeu; a próxima verificação tenta de novo.",
+    noVulnsIncomplete: "Vulnerabilidades desconhecidas: a pesquisa não terminou, por isso o resultado não é fiável.",
+    scanIncomplete: "Desconhecido: pesquisa incompleta",
     levels: {
       critical: "Crítica",
       high: "Alta",
@@ -297,6 +302,7 @@ export const pt: TranslationKeys = {
     colSoftwareCount: "Software",
   },
   dashboard: {
+    awaitingFirstCheck: "A aguardar a primeira verificação",
     version: "Versão",
     riskColumnHint: "BPT: pontuação de risco interna (0–100) a partir de CVEs e contexto. Ext: pontuação externa (ex. CVSS).",
     atRiskFilter: "Em risco (vulnerável ou EOL)",
@@ -336,6 +342,7 @@ export const pt: TranslationKeys = {
     notAvailable: "N/A",
   },
   items: {
+    dangerZone: "Zona de perigo: remove todos os itens monitorizados e o seu histórico.",
     notePlaceholder: "ex. par HA, datacenter 2",
     note: "Nota",
     statusAuto: "Calculado automaticamente após cada verificação.",
@@ -710,7 +717,7 @@ export const pt: TranslationKeys = {
       bitbucketToken: "Senha de aplicativo Bitbucket",
       bitbucketTokenHint: "Nome de usuário e senha de aplicativo para a API Bitbucket Cloud (formato: username:app_password)",
       wingetApiKey: "Winget API Key",
-      wingetApiKeyHint: "API key do winget.run para pesquisa de pacotes Windows",
+      wingetApiKeyHint: "Já não é usada: as versões WinGet são lidas do repositório microsoft/winget-pkgs (um token GitHub evita limites de pedidos)",
       nvdApiKey: "Chave API NVD",
       nvdApiKeyHint: "Chave API gratuita do NVD/NIST (aumenta o limite de requisições). Solicitar em",
       paidServicesTitle: "Serviços pagos (opcional)",
@@ -1144,6 +1151,7 @@ export const pt: TranslationKeys = {
     invalidCode: "Código inválido",
   },
   agents: {
+    behindCount: "{count} desatualizados",
     title: "Agentes",
     subtitle: "Máquinas que reportam o software instalado",
     addAgent: "Novo agente",
@@ -1160,7 +1168,7 @@ export const pt: TranslationKeys = {
     lastReport: "Último relatório",
     never: "Nunca",
     software: "Software",
-    pendingUpdates: "Atualizações pendentes",
+    pendingUpdates: "Atualizações do Windows",
     details: "Detalhes",
     rotate: "Novo token",
     rotateConfirm: "Gerar um novo token? O token atual deixa de funcionar imediatamente.",
@@ -1209,7 +1217,7 @@ export const pt: TranslationKeys = {
     monitoredBadge: "Monitorado",
     notMonitoredBadge: "Não monitorado",
     versionSource: "Fonte de versão",
-    noVersionSource: "Nenhuma (escolher no item)",
+    noVersionSource: "Nenhuma conhecida: monitorize-o e escolha uma no item",
     latestVersion: "Última versão",
     version: "Versão",
     searchSoftware: "Pesquisar um programa",

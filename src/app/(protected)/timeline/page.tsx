@@ -128,7 +128,7 @@ export default function TimelinePage() {
   const statCards = [
     { label: tl.statsOpen, value: stats?.openCount, tone: "text-foreground" },
     { label: tl.statsKev, value: stats?.openKev, tone: "text-red-600 dark:text-red-400" },
-    { label: tl.statsCritical, value: stats?.openCritical, tone: "text-red-600 dark:text-red-400" },
+    { label: `${tl.statsCritical} (${tl.cvss})`, value: stats?.openCritical, tone: "text-red-600 dark:text-red-400" },
     { label: tl.statsItems, value: stats?.monitoredWithCves, tone: "text-amber-600 dark:text-amber-400" },
     { label: tl.statsResolved, value: stats?.resolvedInPeriod, tone: "text-emerald-600 dark:text-emerald-400" },
   ];
@@ -184,11 +184,11 @@ export default function TimelinePage() {
               ]}
             />
             <Select
-              aria-label={tl.severity}
+              aria-label={`${tl.severity} (${tl.cvss})`}
               value={severity}
               onChange={(e) => setSeverity(e.target.value)}
               options={[
-                { value: "", label: tl.allSeverities },
+                { value: "", label: `${tl.allSeverities} (${tl.cvss})` },
                 { value: "CRITICAL", label: tl.critical },
                 { value: "HIGH", label: tl.high },
                 { value: "MEDIUM", label: tl.medium },
@@ -275,8 +275,9 @@ export default function TimelinePage() {
                         <span className="text-sm text-muted-foreground">·</span>
                         <span className="text-sm font-medium">{event.item.name}</span>
                         <Badge variant={severityVariant(event.severity)} className="text-[11px]">
-                          {severityLabel(event.severity)}
-                          {typeof event.cvssScore === "number" && ` ${event.cvssScore.toFixed(1)}`}
+                          {/* CVSS, not the dashboard's exploitation-weighted priority: say so. */}
+                          {tl.cvss}
+                          {typeof event.cvssScore === "number" && ` ${event.cvssScore.toFixed(1)}`} · {severityLabel(event.severity)}
                         </Badge>
                         {event.isKev && (
                           <Badge variant="critical" className="text-[11px]">KEV</Badge>

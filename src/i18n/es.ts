@@ -2,6 +2,7 @@ import type { TranslationKeys } from "./de";
 
 export const es: TranslationKeys = {
   common: {
+    loadFailed: "No se pudieron cargar los datos",
     accessDenied: "No tienes acceso a esta página.",
     networkError: "Error de red",
     save: "Guardar",
@@ -175,6 +176,10 @@ export const es: TranslationKeys = {
     remediationClosedToast: "Remediación cerrada",
   },
   vulnDetail: {
+    worstCvePriority: "Prioridad de la peor CVE",
+    scanIncompleteHint: "Una fuente de vulnerabilidades no respondió; la próxima comprobación lo reintenta.",
+    noVulnsIncomplete: "Vulnerabilidades desconocidas: la búsqueda no se completó, así que el resultado no es fiable.",
+    scanIncomplete: "Desconocido: búsqueda incompleta",
     levels: {
       critical: "Crítica",
       high: "Alta",
@@ -297,6 +302,7 @@ export const es: TranslationKeys = {
     colSoftwareCount: "Software",
   },
   dashboard: {
+    awaitingFirstCheck: "Pendiente de la primera comprobación",
     version: "Versión",
     riskColumnHint: "BPT: puntuación de riesgo interna (0–100) a partir de CVE y contexto. Ext: puntuación externa (p. ej. CVSS).",
     atRiskFilter: "En riesgo (vulnerable o EOL)",
@@ -336,6 +342,7 @@ export const es: TranslationKeys = {
     notAvailable: "N/A",
   },
   items: {
+    dangerZone: "Zona de peligro: elimina todos los elementos vigilados y su historial.",
     notePlaceholder: "p. ej. par HA, centro de datos 2",
     note: "Nota",
     statusAuto: "Se calcula automáticamente tras cada comprobación.",
@@ -710,7 +717,7 @@ export const es: TranslationKeys = {
       bitbucketToken: "Contraseña de aplicación de Bitbucket",
       bitbucketTokenHint: "Nombre de usuario y contraseña de aplicación para la API de Bitbucket Cloud (formato: username:app_password)",
       wingetApiKey: "Winget API Key",
-      wingetApiKeyHint: "API key de winget.run para búsqueda de paquetes Windows",
+      wingetApiKeyHint: "Ya no se usa: las versiones de WinGet se leen del repositorio microsoft/winget-pkgs (un token de GitHub evita los límites de uso)",
       nvdApiKey: "Clave API NVD",
       nvdApiKeyHint: "Clave API gratuita de NVD/NIST (aumenta el límite de peticiones). Solicitar en",
       paidServicesTitle: "Servicios de pago (opcional)",
@@ -1144,6 +1151,7 @@ export const es: TranslationKeys = {
     invalidCode: "Código no válido",
   },
   agents: {
+    behindCount: "{count} atrasados",
     title: "Agentes",
     subtitle: "Máquinas que informan de su software instalado",
     addAgent: "Nuevo agente",
@@ -1160,7 +1168,7 @@ export const es: TranslationKeys = {
     lastReport: "Último informe",
     never: "Nunca",
     software: "Software",
-    pendingUpdates: "Actualizaciones pendientes",
+    pendingUpdates: "Actualizaciones de Windows",
     details: "Detalles",
     rotate: "Nuevo token",
     rotateConfirm: "¿Generar un nuevo token? El token actual deja de funcionar de inmediato.",
@@ -1209,7 +1217,7 @@ export const es: TranslationKeys = {
     monitoredBadge: "Monitorizado",
     notMonitoredBadge: "No monitorizado",
     versionSource: "Fuente de versión",
-    noVersionSource: "Ninguna (elegir en el elemento)",
+    noVersionSource: "Ninguna conocida: vigílelo y elija una en el elemento",
     latestVersion: "Última versión",
     version: "Versión",
     searchSoftware: "Buscar un programa",

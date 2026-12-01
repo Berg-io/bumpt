@@ -208,12 +208,16 @@ function computeBusinessScore(context: ItemRiskContext): { score: number; filled
   return { score: round(sum / parts.length), filled, total };
 }
 
+/** Same bands as the external score, so "BPT 85" and "EXT 85" never get two different labels. */
 function severityFromInternalScore(score: number): InternalSeverity {
-  if (score >= 85) return "critical";
-  if (score >= 70) return "high";
-  if (score >= 40) return "medium";
-  return "low";
+  return severityFromScore(score);
 }
+
+/**
+ * Technical part of the BPT when no CVE score exists. Without any known CVE the software
+ * itself carries little technical risk: a neutral 50 used to rank every up-to-date item "medium".
+ */
+const NO_CVE_TECHNICAL_SCORE = 10;
 
 export function computeInternalScore(
   externalScore: number | null,
@@ -224,7 +228,7 @@ export function computeInternalScore(
 ): InternalScoreResult {
   const normalizedCveCount = Math.max(0, Math.floor(cveCount ?? 0));
   const hasKnownCves = normalizedCveCount > 0;
-  const technicalScore = externalScore ?? 50;
+  const technicalScore = externalScore ?? (hasKnownCves ? 50 : NO_CVE_TECHNICAL_SCORE);
   const business = computeBusinessScore(context);
 
   let threatScore = 50;

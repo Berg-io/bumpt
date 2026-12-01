@@ -187,11 +187,11 @@ export default function AdminSourcesPage() {
         setSources(data.data);
       }
     } catch {
-      toast("Fehler beim Laden", "error");
+      toast(t.common.loadFailed, "error");
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, t]);
 
   useEffect(() => {
     fetchSources();
@@ -218,7 +218,7 @@ export default function AdminSourcesPage() {
       });
 
       if (res.ok) {
-        toast(isEdit ? "Prüfquelle aktualisiert" : "Prüfquelle erstellt", "success");
+        toast(isEdit ? t.logs.actions["source.updated"] : t.logs.actions["source.created"], "success");
         fetchSources();
       } else {
         const err = await res.json();
@@ -235,7 +235,7 @@ export default function AdminSourcesPage() {
     try {
       const res = await fetch(`/api/sources/${deleteId}`, { method: "DELETE" });
       if (res.ok) {
-        toast("Check source deleted", "success");
+        toast(t.logs.actions["source.deleted"], "success");
         fetchSources();
       } else {
         const err = await res.json();

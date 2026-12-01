@@ -2,6 +2,7 @@ import type { TranslationKeys } from "./de";
 
 export const fr: TranslationKeys = {
   common: {
+    loadFailed: "Impossible de charger les données",
     accessDenied: "Vous n'avez pas accès à cette page.",
     networkError: "Erreur réseau",
     save: "Enregistrer",
@@ -175,6 +176,10 @@ export const fr: TranslationKeys = {
     remediationClosedToast: "Remédiation clôturée",
   },
   vulnDetail: {
+    worstCvePriority: "Priorité de la pire CVE",
+    scanIncompleteHint: "Une source de vulnérabilités n’a pas répondu lors de la dernière recherche ; le prochain check réessaie.",
+    noVulnsIncomplete: "Vulnérabilités inconnues : la recherche n’a pas abouti, ce résultat ne vaut pas « aucune vulnérabilité ».",
+    scanIncomplete: "Inconnu : recherche incomplète",
     levels: {
       critical: "Critique",
       high: "Élevé",
@@ -297,6 +302,7 @@ export const fr: TranslationKeys = {
     colSoftwareCount: "Logiciels",
   },
   dashboard: {
+    awaitingFirstCheck: "Premier check en attente",
     version: "Version",
     riskColumnHint: "BPT : score de risque interne (0–100) calculé à partir des CVE et du contexte. Ext : score externe (ex. CVSS).",
     atRiskFilter: "À risque (vulnérable ou fin de vie)",
@@ -336,6 +342,7 @@ export const fr: TranslationKeys = {
     notAvailable: "N/A",
   },
   items: {
+    dangerZone: "Zone dangereuse : supprime tous les items surveillés, avec leur historique.",
     notePlaceholder: "ex. paire HA, datacenter 2",
     note: "Note",
     statusAuto: "Calculé automatiquement après chaque vérification.",
@@ -710,7 +717,7 @@ export const fr: TranslationKeys = {
       bitbucketToken: "Mot de passe d'application Bitbucket",
       bitbucketTokenHint: "Nom d'utilisateur et mot de passe d'application pour l'API Bitbucket Cloud (format : username:app_password)",
       wingetApiKey: "Clé API Winget",
-      wingetApiKeyHint: "Plus utilisée : les versions WinGet sont lues dans le dépôt microsoft/winget-pkgs (le jeton GitHub évite la limite de débit)",
+      wingetApiKeyHint: "N’est plus utilisée : les versions WinGet sont lues dans le dépôt microsoft/winget-pkgs (un jeton GitHub évite les limites de débit)",
       nvdApiKey: "Clé API NVD",
       nvdApiKeyHint: "Clé API gratuite de NVD/NIST (augmente le rate limit). Demander sur",
       paidServicesTitle: "Services payants (optionnel)",
@@ -1144,6 +1151,7 @@ export const fr: TranslationKeys = {
     invalidCode: "Code invalide",
   },
   agents: {
+    behindCount: "{count} en retard",
     title: "Agents",
     subtitle: "Machines qui remontent leurs logiciels installés",
     addAgent: "Nouvel agent",
@@ -1160,7 +1168,7 @@ export const fr: TranslationKeys = {
     lastReport: "Dernier rapport",
     never: "Jamais",
     software: "Logiciels",
-    pendingUpdates: "Mises à jour en attente",
+    pendingUpdates: "Mises à jour Windows",
     details: "Détails",
     rotate: "Nouveau jeton",
     rotateConfirm: "Générer un nouveau jeton ? Le jeton actuel cesse de fonctionner immédiatement.",
@@ -1209,7 +1217,7 @@ export const fr: TranslationKeys = {
     monitoredBadge: "Surveillé",
     notMonitoredBadge: "Non surveillé",
     versionSource: "Source de version",
-    noVersionSource: "Aucune (à choisir sur l'item)",
+    noVersionSource: "Aucune connue : surveillez-le, puis choisissez-en une sur l’item",
     latestVersion: "Dernière version",
     version: "Version",
     searchSoftware: "Rechercher un logiciel",

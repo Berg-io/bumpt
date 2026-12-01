@@ -2,6 +2,7 @@ import type { TranslationKeys } from "./de";
 
 export const en: TranslationKeys = {
   common: {
+    loadFailed: "Could not load the data",
     accessDenied: "You don't have access to this page.",
     networkError: "Network error",
     save: "Save",
@@ -175,6 +176,10 @@ export const en: TranslationKeys = {
     remediationClosedToast: "Remediation closed",
   },
   vulnDetail: {
+    worstCvePriority: "Worst CVE priority",
+    scanIncompleteHint: "A vulnerability source did not answer during the last lookup; the next check tries again.",
+    noVulnsIncomplete: "Vulnerabilities unknown: the lookup did not complete, so this is not a clean result.",
+    scanIncomplete: "Unknown: lookup incomplete",
     levels: {
       critical: "Critical",
       high: "High",
@@ -297,6 +302,7 @@ export const en: TranslationKeys = {
     colSoftwareCount: "Software",
   },
   dashboard: {
+    awaitingFirstCheck: "Awaiting first check",
     version: "Version",
     riskColumnHint: "BPT: internal risk score (0–100) from CVEs and context. Ext: external score (e.g. CVSS).",
     atRiskFilter: "At risk (vulnerable or EOL)",
@@ -336,6 +342,7 @@ export const en: TranslationKeys = {
     notAvailable: "N/A",
   },
   items: {
+    dangerZone: "Danger zone: removes every monitored item, with its history.",
     notePlaceholder: "e.g. HA pair, datacenter 2",
     note: "Note",
     statusAuto: "Calculated automatically after each check.",
@@ -1144,6 +1151,7 @@ export const en: TranslationKeys = {
     invalidCode: "Invalid code",
   },
   agents: {
+    behindCount: "{count} behind",
     title: "Agents",
     subtitle: "Machines that report their installed software",
     addAgent: "New agent",
@@ -1160,7 +1168,7 @@ export const en: TranslationKeys = {
     lastReport: "Last report",
     never: "Never",
     software: "Software",
-    pendingUpdates: "Pending updates",
+    pendingUpdates: "Windows updates",
     details: "Details",
     rotate: "New token",
     rotateConfirm: "Issue a new token? The current token stops working immediately.",
@@ -1209,7 +1217,7 @@ export const en: TranslationKeys = {
     monitoredBadge: "Monitored",
     notMonitoredBadge: "Not monitored",
     versionSource: "Version source",
-    noVersionSource: "None (set one on the item)",
+    noVersionSource: "None known: monitor it, then choose one on the item",
     latestVersion: "Latest version",
     version: "Version",
     searchSoftware: "Search a program",

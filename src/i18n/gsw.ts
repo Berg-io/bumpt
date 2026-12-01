@@ -2,6 +2,7 @@ import type { TranslationKeys } from "./de";
 
 export const gsw: TranslationKeys = {
   common: {
+    loadFailed: "Fähler bim Lade",
     accessDenied: "Du häsch kei Zuegriff uf die Siite.",
     networkError: "Netzwärchfähler",
     save: "Speichere",
@@ -175,6 +176,10 @@ export const gsw: TranslationKeys = {
     remediationClosedToast: "Behebig abgschlosse",
   },
   vulnDetail: {
+    worstCvePriority: "Priorität vo de schlimmschte CVE",
+    scanIncompleteHint: "Eine Schwachstellenquelle hat bei der letzten Abfrage nicht geantwortet; die nächste Prüfung versucht es erneut.",
+    noVulnsIncomplete: "Schwachstellen unbekannt: Die Abfrage wurde nicht abgeschlossen, das Ergebnis ist also nicht sauber.",
+    scanIncomplete: "Unbekannt: Abfrog nöd fertig",
     levels: {
       critical: "Kritisch",
       high: "Hoch",
@@ -297,6 +302,7 @@ export const gsw: TranslationKeys = {
     colSoftwareCount: "Software",
   },
   dashboard: {
+    awaitingFirstCheck: "Erschti Prüefig usstehend",
     version: "Version",
     riskColumnHint: "BPT: interne Risikowärt (0–100) us CVEs und Kontext. Ext: externe Wärt (z. B. CVSS).",
     atRiskFilter: "Gfährdet (verwundbar oder EOL)",
@@ -336,6 +342,7 @@ export const gsw: TranslationKeys = {
     notAvailable: "N/A",
   },
   items: {
+    dangerZone: "Gfahrezone: entfernt alli überwachte Elemänt mit em Verlauf.",
     notePlaceholder: "z. B. HA-Paar, Rächezäntrum 2",
     note: "Notiz",
     statusAuto: "Wird nach jedere Prüefig automatisch berächnet.",
@@ -710,7 +717,7 @@ export const gsw: TranslationKeys = {
       bitbucketToken: "Bitbucket App-Passwort",
       bitbucketTokenHint: "Benutzername und App-Passwort für d Bitbucket Cloud API (Format: username:app_password)",
       wingetApiKey: "Winget API-Schlüssel",
-      wingetApiKeyHint: "API-Schlüssel vo winget.run für d Windows-Paketsuech",
+      wingetApiKeyHint: "Wird nüme bruucht: WinGet-Versione wärded us em Repository microsoft/winget-pkgs gläse (es GitHub-Token vermeidet Limite)",
       nvdApiKey: "NVD API-Schlüssel",
       nvdApiKeyHint: "Gratis API-Schlüssel vo NVD/NIST (erhöht s Rate-Limit). Aafrage bi",
       paidServicesTitle: "Kostepflichtigi Dienst (optional)",
@@ -1144,6 +1151,7 @@ export const gsw: TranslationKeys = {
     invalidCode: "Ungültige Code",
   },
   agents: {
+    behindCount: "{count} veraltet",
     title: "Agents",
     subtitle: "Rechner, die ihre installierte Software melden",
     addAgent: "Neuer Agent",
@@ -1160,7 +1168,7 @@ export const gsw: TranslationKeys = {
     lastReport: "Letzter Bericht",
     never: "Nie",
     software: "Software",
-    pendingUpdates: "Ausstehende Updates",
+    pendingUpdates: "Windows-Updates",
     details: "Details",
     rotate: "Neues Token",
     rotateConfirm: "Neues Token erzeugen? Das aktuelle Token funktioniert sofort nicht mehr.",
@@ -1209,7 +1217,7 @@ export const gsw: TranslationKeys = {
     monitoredBadge: "Überwacht",
     notMonitoredBadge: "Nicht überwacht",
     versionSource: "Versionsquelle",
-    noVersionSource: "Keine (am Item festlegen)",
+    noVersionSource: "Keini bekannt: überwache, denn am Element eini wähle",
     latestVersion: "Neueste Version",
     version: "Version",
     searchSoftware: "Programm suchen",

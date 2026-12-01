@@ -175,7 +175,9 @@ const valueLabels: Record<string, Record<string, string>> = {
     scraping: "Scraping",
     up_to_date: "Aktuell",
     outdated: "Veraltet",
-    critical: "Kritisch",
+    critical: "Verwundbar",
+    end_of_life: "End of Life",
+    check_failed: "Prüfung fehlgeschlagen",
     ADMIN: "Admin",
     SUPER_ADMIN: "Super-Admin",
   },
@@ -187,7 +189,9 @@ const valueLabels: Record<string, Record<string, string>> = {
     scraping: "Scraping",
     up_to_date: "Up to date",
     outdated: "Outdated",
-    critical: "Critical",
+    critical: "Vulnerable",
+    end_of_life: "End of Life",
+    check_failed: "Check failed",
     ADMIN: "Admin",
     SUPER_ADMIN: "Super Admin",
   },
@@ -199,7 +203,9 @@ const valueLabels: Record<string, Record<string, string>> = {
     scraping: "Scraping",
     up_to_date: "À jour",
     outdated: "Obsolète",
-    critical: "Critique",
+    critical: "Vulnérable",
+    end_of_life: "Fin de vie",
+    check_failed: "Échec du check",
     ADMIN: "Admin",
     SUPER_ADMIN: "Super Admin",
   },
@@ -211,7 +217,9 @@ const valueLabels: Record<string, Record<string, string>> = {
     scraping: "Scraping",
     up_to_date: "Aktuell",
     outdated: "Veraltet",
-    critical: "Kritisch",
+    critical: "Verwundbar",
+    end_of_life: "End of Life",
+    check_failed: "Prüfung fehlgeschlagen",
     ADMIN: "Admin",
     SUPER_ADMIN: "Super-Admin",
   },
@@ -242,6 +250,13 @@ function formatDetails(
   const target = entityName ? `${entityName} — ` : "";
 
   if (action === "item.version_checked") {
+    // Newer entries carry the installed version: show "installed → latest", like the dashboard.
+    if (details.installed !== undefined) {
+      const installed = details.installed ?? "—";
+      const latest = details.newLatest ?? "—";
+      const status = details.status ? ` (${translateValue(details.status, locale)})` : "";
+      return `${target}${installed} → ${latest}${status}`;
+    }
     const prev = details.previousLatest ?? "—";
     const next = details.newLatest ?? "—";
     const status = details.status

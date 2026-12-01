@@ -4,6 +4,7 @@ import { withAuth } from "@/lib/middleware-auth";
 import { checkItemVersion } from "@/lib/version-checkers";
 import { logAudit } from "@/lib/audit";
 import { publishCheckEvent } from "@/lib/check-events";
+import { checkAuditDetails } from "@/lib/run-item-check";
 import type { JWTPayload } from "@/types";
 
 export const POST = withAuth(
@@ -51,13 +52,7 @@ export const POST = withAuth(
           entityType: "item",
           entityId: item.id,
           entityName: item.name,
-          details: {
-            previousLatest: item.latestVersion,
-            newLatest: result.latestVersion,
-            status: result.status,
-            changed: result.changed,
-            trigger: "manual_bulk",
-          },
+          details: checkAuditDetails(item, updatedItem, result, { trigger: "manual_bulk" }),
           userId: user.id,
           userEmail: user.email,
         });

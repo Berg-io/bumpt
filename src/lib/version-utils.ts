@@ -33,6 +33,20 @@ export function isVersionOutdated(
   return compareNormalizedVersions(latest, current) > 0;
 }
 
+/**
+ * True when the source offers a real, strictly newer version than the installed one.
+ * Equivalent spellings (2.62 / 2.62.0, 26.06 / 26.6.0), an installed version ahead of the
+ * source (4.101.0 vs 4.100.1) and placeholders such as 0.0.0 are not an update.
+ */
+export function hasNewerVersion(
+  current: string | null | undefined,
+  latest: string | null | undefined
+): boolean {
+  if (!current || !latest) return false;
+  if (/^0+(\.0+)*$/.test(latest.trim())) return false;
+  return isVersionOutdated(current, latest);
+}
+
 const PRERELEASE_PATTERN =
   /(?:^|[\d.\-_+~])(?:alpha|beta|rc|pre|preview|dev|nightly|canary|snapshot)(?![a-z])/i;
 

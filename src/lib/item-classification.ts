@@ -43,6 +43,11 @@ export function isItemAtRisk(item: ItemClassificationFields): boolean {
   return item.status === "end_of_life" || isItemVulnerable(item);
 }
 
+/** An item with a version source that has never been checked: it has no real status yet. */
+export function isAwaitingFirstCheck(item: { lastChecked?: string | Date | null; sourceId?: string | null }): boolean {
+  return !item.lastChecked && Boolean(item.sourceId);
+}
+
 export function isItemOutdated(item: ItemClassificationFields): boolean {
   return item.status === "outdated";
 }

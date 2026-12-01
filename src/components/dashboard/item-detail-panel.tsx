@@ -116,6 +116,16 @@ export function ItemDetailPanel({
 }: ItemDetailPanelProps) {
   const t = useTranslation();
   const d = t.vulnDetail;
+  const sevLabel = (severity: string) =>
+    severity === "critical"
+      ? t.itemDetail.bptCritical
+      : severity === "high"
+        ? t.itemDetail.bptHigh
+        : severity === "medium"
+          ? t.itemDetail.bptMedium
+          : severity === "low"
+            ? t.itemDetail.bptLow
+            : severity;
   const dateSettings = useDateSettings();
   const { toast } = useToast();
   const [item, setItem] = useState<ItemDetail | null>(null);
@@ -182,6 +192,8 @@ export function ItemDetailPanel({
   const nextDue = vulns.filter((v) => v.daysLeft >= 0).sort((a, b) => a.daysLeft - b.daysLeft)[0];
   const scan = item.cveScan;
   const scanning = Boolean(scan?.pending) && vulns.length === 0;
+  // Nothing found but a source did not answer: the state is unknown, not "no vulnerability".
+  const scanIncomplete = Boolean(scan && !scan.pending && scan.failedSources.length > 0) && vulns.length === 0;
   const scanLine = scan && !scan.pending && !scan.disabled && scan.scannedAt
     ? [
         fill(d.scanDone, { date: formatAppDate(scan.scannedAt, dateSettings) }),
@@ -289,7 +301,9 @@ export function ItemDetailPanel({
         )}
 
         <div className={tile}>
-          <p className={tileLabel}>{d.priority}</p>
+          {/* Per-CVE priority (exploitation-weighted), shown apart from the item's BPT so the two
+              scales are not read as one: the row's label is the BPT, this tile is the worst CVE. */}
+          <p className={tileLabel}>{top ? d.worstCvePriority : d.priority}</p>
           {top ? (
             <>
               <PriorityBadge priority={top.priority} />
@@ -299,8 +313,10 @@ export function ItemDetailPanel({
             <p className="text-sm font-semibold">—</p>
           )}
           <p className="mt-1 text-xs text-muted-foreground">
-            BPT {typeof item.internalScore === "number" ? Math.round(item.internalScore) : "—"} · EXT{" "}
+            BPT {typeof item.internalScore === "number" ? Math.round(item.internalScore) : "—"}
+            {item.internalSeverity ? ` (${sevLabel(item.internalSeverity)})` : ""} · EXT{" "}
             {typeof item.externalScore === "number" ? item.externalScore : "—"}
+            {item.externalSeverity ? ` (${sevLabel(item.externalSeverity)})` : ""}
           </p>
         </div>
 
@@ -311,14 +327,23 @@ export function ItemDetailPanel({
               <p className="text-sm font-semibold">{fill(d.hostsAffected, { affected: affectedHosts.length, total: hosts.length })}</p>
               <div className="mt-1.5 flex gap-0.5">
                 {hosts.slice(0, 40).map((h) => (
-                  <span key={h.hostname} title={h.hostname} className={cn("h-1.5 flex-1 rounded-sm", h.affected ? "bg-st-bad-dot" : "bg-st-ok-dot")} />
+                  <span key={h.hostname} title={h.hostname} className={cn("h-1.5 flex-1 rounded-sm", h.affected ? "bg-st-bad-dot" : "bg-muted-foreground/20")} />
                 ))}
               </div>
             </>
           ) : (
             <p className="flex items-center gap-1.5 text-sm font-semibold">
               {scanning && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden="true" />}
-              {vulns.length > 0 ? fill(d.openCves, { count: vulns.length }) : scanning ? d.scanRunning : scan?.disabled ? d.scanDisabled : d.noOpenCves}
+              {scanIncomplete && <AlertTriangle className="size-3.5 text-st-warn-dot" aria-hidden="true" />}
+              {vulns.length > 0
+                ? fill(d.openCves, { count: vulns.length })
+                : scanning
+                  ? d.scanRunning
+                  : scan?.disabled
+                    ? d.scanDisabled
+                    : scanIncomplete
+                      ? d.scanIncomplete
+                      : d.noOpenCves}
             </p>
           )}
           <p className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
@@ -448,7 +473,7 @@ export function ItemDetailPanel({
                     {d.scanRunningLong}
                   </p>
                 ) : (
-                  <p>{scan?.disabled ? d.scanDisabled : d.noVulns}</p>
+                  <p>{scan?.disabled ? d.scanDisabled : scanIncomplete ? d.noVulnsIncomplete : d.noVulns}</p>
                 )}
                 {scanLine && <p className="text-xs">{scanLine}</p>}
                 {scan && !scan.pending && scan.failedSources.length > 0 && (

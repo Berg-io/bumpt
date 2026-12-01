@@ -71,6 +71,8 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           loading && "[&>svg:not(.btn-spinner):first-of-type]:hidden",
           className
         )}
+        // Icon-only buttons are named by their tooltip for screen readers too.
+        aria-label={props["aria-label"] ?? (size === "icon" && typeof props.title === "string" ? props.title : undefined)}
         {...props}
       >
         {loading && <Loader2 className="btn-spinner animate-spin" aria-hidden="true" />}

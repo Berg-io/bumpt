@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { withAuth } from "@/lib/middleware-auth";
 import { createItemSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
+import { checkItemSoon } from "@/lib/run-item-check";
 import { canCreateItem } from "@/lib/license";
 import { getAppSetting } from "@/lib/settings";
 import { getUserPreferences } from "@/lib/user-preferences";
@@ -175,6 +176,9 @@ export const POST = withAuth(
         userId: user.id,
         userEmail: user.email,
       });
+
+      // Check right away: until then the item has no real status to show.
+      if (item.sourceId) checkItemSoon(item.id, { id: user.id, email: user.email });
 
       return NextResponse.json(item, { status: 201 });
     } catch {

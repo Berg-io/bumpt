@@ -59,6 +59,7 @@ const LEGACY_SOURCE_DESCRIPTIONS: [string, string][] = [
     ["Homebrew Formulae — macOS-Paketversionen", "Homebrew Formulae — macOS package versions"],
     ["WordPress.org Plugin API — Plugin-Versionen", "WordPress.org Plugin API — plugin versions"],
     ["winget.run — Windows-Paketversionen (API-Schlüssel erforderlich)", "winget.run — Windows package versions (API key required)"],
+    ["winget.run — Windows package versions (API key required)", "WinGet — Windows package versions from microsoft/winget-pkgs (a GitHub token avoids rate limits)"],
     ["CSV-Datenquelle — Versionen aus hochgeladenen CSV-Dateien", "CSV data source — versions from uploaded CSV files"],
 ];
 
@@ -236,7 +237,7 @@ async function main() {
       type: "winget",
       config: "{}",
       isBuiltIn: true,
-      description: "winget.run — Windows package versions (API key required)",
+      description: "WinGet — Windows package versions from microsoft/winget-pkgs (a GitHub token avoids rate limits)",
     },
   });
 

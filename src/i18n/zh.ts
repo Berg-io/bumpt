@@ -2,6 +2,7 @@ import type { TranslationKeys } from "./de";
 
 export const zh: TranslationKeys = {
   common: {
+    loadFailed: "无法加载数据",
     accessDenied: "您无权访问此页面。",
     networkError: "网络错误",
     save: "保存",
@@ -175,6 +176,10 @@ export const zh: TranslationKeys = {
     remediationClosedToast: "修复已关闭",
   },
   vulnDetail: {
+    worstCvePriority: "最严重 CVE 的优先级",
+    scanIncompleteHint: "某个漏洞来源未响应；下次检查会重试。",
+    noVulnsIncomplete: "漏洞未知：查询未完成，因此该结果不可靠。",
+    scanIncomplete: "未知：查询未完成",
     levels: {
       critical: "严重",
       high: "高",
@@ -297,6 +302,7 @@ export const zh: TranslationKeys = {
     colSoftwareCount: "软件",
   },
   dashboard: {
+    awaitingFirstCheck: "等待首次检查",
     version: "版本",
     riskColumnHint: "BPT：基于 CVE 和上下文的内部风险评分（0–100）。Ext：外部评分（如 CVSS）。",
     atRiskFilter: "有风险（存在漏洞或 EOL）",
@@ -336,6 +342,7 @@ export const zh: TranslationKeys = {
     notAvailable: "N/A",
   },
   items: {
+    dangerZone: "危险区域：删除所有受监控的项目及其历史记录。",
     notePlaceholder: "例如：HA 对，数据中心 2",
     note: "备注",
     statusAuto: "每次检查后自动计算。",
@@ -710,7 +717,7 @@ export const zh: TranslationKeys = {
       bitbucketToken: "Bitbucket 应用密码",
       bitbucketTokenHint: "Bitbucket Cloud API 的用户名和应用密码（格式：username:app_password）",
       wingetApiKey: "Winget API Key",
-      wingetApiKeyHint: "来自 winget.run 的 API key，用于 Windows 包搜索",
+      wingetApiKeyHint: "已不再使用：WinGet 版本从 microsoft/winget-pkgs 仓库读取（GitHub 令牌可避免速率限制）",
       nvdApiKey: "NVD API 密钥",
       nvdApiKeyHint: "来自 NVD/NIST 的免费 API 密钥（提高速率限制）。申请地址",
       paidServicesTitle: "付费服务（可选）",
@@ -1144,6 +1151,7 @@ export const zh: TranslationKeys = {
     invalidCode: "验证码无效",
   },
   agents: {
+    behindCount: "{count} 个落后",
     title: "代理",
     subtitle: "上报已安装软件的机器",
     addAgent: "新建代理",
@@ -1160,7 +1168,7 @@ export const zh: TranslationKeys = {
     lastReport: "最近报告",
     never: "从未",
     software: "软件",
-    pendingUpdates: "待安装更新",
+    pendingUpdates: "Windows 更新",
     details: "详情",
     rotate: "新令牌",
     rotateConfirm: "生成新令牌？当前令牌将立即失效。",

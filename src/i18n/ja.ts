@@ -2,6 +2,7 @@ import type { TranslationKeys } from "./de";
 
 export const ja: TranslationKeys = {
   common: {
+    loadFailed: "データを読み込めませんでした",
     accessDenied: "このページにアクセスする権限がありません。",
     networkError: "ネットワークエラー",
     save: "保存",
@@ -175,6 +176,10 @@ export const ja: TranslationKeys = {
     remediationClosedToast: "是正を完了しました",
   },
   vulnDetail: {
+    worstCvePriority: "最悪のCVEの優先度",
+    scanIncompleteHint: "脆弱性ソースが応答しませんでした。次回のチェックで再試行します。",
+    noVulnsIncomplete: "脆弱性は不明です。検索が完了していないため、この結果は信頼できません。",
+    scanIncomplete: "不明: 検索が未完了",
     levels: {
       critical: "緊急",
       high: "高",
@@ -297,6 +302,7 @@ export const ja: TranslationKeys = {
     colSoftwareCount: "ソフトウェア",
   },
   dashboard: {
+    awaitingFirstCheck: "初回チェック待ち",
     version: "バージョン",
     riskColumnHint: "BPT：CVEとコンテキストに基づく内部リスクスコア（0〜100）。Ext：外部スコア（例：CVSS）。",
     atRiskFilter: "リスクあり（脆弱またはEOL）",
@@ -336,6 +342,7 @@ export const ja: TranslationKeys = {
     notAvailable: "N/A",
   },
   items: {
+    dangerZone: "危険な操作: 監視中のすべての項目と履歴を削除します。",
     notePlaceholder: "例：HAペア、データセンター2",
     note: "メモ",
     statusAuto: "チェックのたびに自動計算されます。",
@@ -710,7 +717,7 @@ export const ja: TranslationKeys = {
       bitbucketToken: "Bitbucket アプリパスワード",
       bitbucketTokenHint: "Bitbucket Cloud APIのユーザー名とアプリパスワード（形式: username:app_password）",
       wingetApiKey: "Winget API Key",
-      wingetApiKeyHint: "Windowsパッケージ検索用のwinget.runのAPIキー",
+      wingetApiKeyHint: "現在は使用されていません: WinGet のバージョンは microsoft/winget-pkgs リポジトリから取得します（GitHub トークンでレート制限を回避）",
       nvdApiKey: "NVD APIキー",
       nvdApiKeyHint: "NVD/NISTの無料APIキー（レート制限を緩和）。申請先",
       paidServicesTitle: "有料サービス（オプション）",
@@ -1144,6 +1151,7 @@ export const ja: TranslationKeys = {
     invalidCode: "無効なコード",
   },
   agents: {
+    behindCount: "{count} 件が古い",
     title: "エージェント",
     subtitle: "インストール済みソフトウェアを報告するマシン",
     addAgent: "新しいエージェント",
@@ -1160,7 +1168,7 @@ export const ja: TranslationKeys = {
     lastReport: "最終報告",
     never: "なし",
     software: "ソフトウェア",
-    pendingUpdates: "保留中の更新",
+    pendingUpdates: "Windows 更新",
     details: "詳細",
     rotate: "新しいトークン",
     rotateConfirm: "新しいトークンを発行しますか？現在のトークンはすぐに無効になります。",

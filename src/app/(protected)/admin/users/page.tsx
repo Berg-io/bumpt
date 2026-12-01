@@ -65,11 +65,11 @@ export default function AdminUsersPage() {
         router.push("/dashboard");
       }
     } catch {
-      toast("Fehler beim Laden", "error");
+      toast(t.common.loadFailed, "error");
     } finally {
       setLoading(false);
     }
-  }, [toast, router]);
+  }, [toast, router, t]);
 
   useEffect(() => {
     fetchUsers();
@@ -137,7 +137,7 @@ export default function AdminUsersPage() {
       });
 
       if (res.ok) {
-        toast(isEdit ? "Benutzer aktualisiert" : "Benutzer erstellt", "success");
+        toast(isEdit ? t.logs.actions["user.updated"] : t.logs.actions["user.created"], "success");
         fetchUsers();
       } else {
         const err = await res.json();
@@ -161,7 +161,7 @@ export default function AdminUsersPage() {
     try {
       const res = await fetch(`/api/users/${deleteId}`, { method: "DELETE" });
       if (res.ok) {
-        toast("User deleted", "success");
+        toast(t.logs.actions["user.deleted"], "success");
         fetchUsers();
       } else {
         const err = await res.json();

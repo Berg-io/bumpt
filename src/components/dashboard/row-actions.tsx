@@ -1,5 +1,6 @@
 "use client";
 
+import { hasNewerVersion } from "@/lib/version-utils";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -253,7 +254,7 @@ export function buildRowMenuGroups(opts: {
 }): RowActionsMenuProps["groups"] {
   const { item, t } = opts;
   const r = t.rowActions;
-  const outdated = !!item.latestVersion && item.currentVersion !== item.latestVersion;
+  const outdated = hasNewerVersion(item.currentVersion, item.latestVersion);
   const accepted = isRiskAccepted(item);
   const remediation = hasRemediation(item);
   return [

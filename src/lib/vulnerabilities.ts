@@ -175,14 +175,25 @@ export function parseReferences(raw: string | null | undefined): VulnReference[]
  * Keeps the links worth showing: advisories, patches and exploits first, at
  * most `max`, without duplicates.
  */
-export function pickReferences(refs: VulnReference[], max = 8): VulnReference[] {
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+export function pickReferences(refs: VulnReference[], max = 8, onePerSite = false): VulnReference[] {
   const order: ReferenceType[] = ["advisory", "patch", "exploit", "other"];
   const seen = new Set<string>();
   const out: VulnReference[] = [];
   for (const type of order) {
     for (const ref of refs) {
-      if (ref.type !== type || seen.has(ref.url)) continue;
+      // One link per type and site: two "Advisory · seclists.org" links read as a duplicate.
+      const key = `${ref.type}:${hostOf(ref.url)}`;
+      if (ref.type !== type || seen.has(ref.url) || (onePerSite && seen.has(key))) continue;
       seen.add(ref.url);
+      seen.add(key);
       out.push(ref);
       if (out.length >= max) return out;
     }

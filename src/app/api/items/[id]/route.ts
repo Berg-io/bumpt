@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { withAuth } from "@/lib/middleware-auth";
 import { updateItemSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
+import { recordInstalledVersionChange } from "@/lib/item-history";
+import { checkItemSoon } from "@/lib/run-item-check";
 import { computeInternalScore } from "@/lib/risk-score";
 import { getItemVulnerabilityDetail } from "@/lib/vulnerability-views";
 import { readCveScan } from "@/lib/vulnerabilities";
@@ -120,6 +122,17 @@ export const PUT = withAuth(
           },
         });
       }
+
+      if (existing.currentVersion !== item.currentVersion) {
+        await recordInstalledVersionChange(item.id, existing.currentVersion, item.currentVersion);
+      }
+      // A new installed version (or a new source) invalidates the version status and the CVE list:
+      // re-run the check instead of showing the old result until someone clicks "Check now".
+      const needsRecheck =
+        existing.currentVersion !== item.currentVersion ||
+        existing.sourceId !== item.sourceId ||
+        existing.sourceParams !== item.sourceParams;
+      if (needsRecheck && item.sourceId) checkItemSoon(item.id, { id: user.id, email: user.email });
 
       const changes: Record<string, { from: unknown; to: unknown }> = {};
       for (const key of Object.keys(parsed.data) as Array<keyof typeof parsed.data>) {

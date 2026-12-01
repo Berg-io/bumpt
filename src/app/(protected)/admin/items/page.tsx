@@ -136,11 +136,11 @@ export default function AdminItemsPage() {
         setItems(data.data);
       }
     } catch {
-      toast("Fehler beim Laden", "error");
+      toast(t.common.loadFailed, "error");
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, t]);
 
   useEffect(() => {
     fetchItems();
@@ -198,7 +198,7 @@ export default function AdminItemsPage() {
       });
 
       if (res.ok) {
-        toast(isEdit ? "Element aktualisiert" : "Element erstellt", "success");
+        toast(isEdit ? t.logs.actions["item.updated"] : t.logs.actions["item.created"], "success");
         fetchItems();
       } else {
         const err = await res.json();
@@ -222,7 +222,7 @@ export default function AdminItemsPage() {
     try {
       const res = await fetch(`/api/items/${deleteId}`, { method: "DELETE" });
       if (res.ok) {
-        toast("Item deleted", "success");
+        toast(t.logs.actions["item.deleted"], "success");
         fetchItems();
       } else {
         const err = await res.json();
@@ -763,7 +763,9 @@ export default function AdminItemsPage() {
           </div>
         )}
         {!showDeleteAllConfirm && (
-          <div className="flex justify-end">
+          // Separated from the pagination above so it cannot be hit while paging.
+          <div className="mt-10 flex flex-col gap-3 rounded-lg border border-dashed border-destructive/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">{t.items.dangerZone}</p>
             <Button
               variant="danger-soft"
               size="sm"

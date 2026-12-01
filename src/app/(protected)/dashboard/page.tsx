@@ -19,7 +19,7 @@ import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useLicense } from "@/hooks/use-license";
 import { exportToCsv } from "@/utils/csv";
-import { isItemAtRisk, parseCveCount, getDisplayStatus } from "@/lib/item-classification";
+import { isItemAtRisk, parseCveCount, getDisplayStatus, isAwaitingFirstCheck } from "@/lib/item-classification";
 
 interface MonitoredItem extends DecisionFields {
   id: string;
@@ -31,6 +31,7 @@ interface MonitoredItem extends DecisionFields {
   checkMethod: string;
   status: string;
   lastChecked: string | null;
+  sourceId?: string | null;
   lastCheckError?: string | null;
   releaseNotes?: string | null;
   cves?: string | null;
@@ -206,7 +207,9 @@ export default function DashboardPage() {
       } catch {
         // Keep UI resilient if event payload is malformed.
       } finally {
-        fetchItems({ silent: true });
+        // Debounced like the progress refresh: several "done" events in a row load the list once.
+        if (refreshTimer.current) clearTimeout(refreshTimer.current);
+        refreshTimer.current = setTimeout(() => fetchItems({ silent: true }), 800);
       }
     };
 
@@ -224,7 +227,8 @@ export default function DashboardPage() {
 
   const displayCounts = allItems.reduce(
     (acc, item) => {
-      acc[getDisplayStatus(item)] += 1;
+      // Not checked yet: no status to count (it would otherwise show as "up to date").
+      if (!isAwaitingFirstCheck(item)) acc[getDisplayStatus(item)] += 1;
       return acc;
     },
     { up_to_date: 0, outdated: 0, critical: 0, end_of_life: 0, check_failed: 0 }

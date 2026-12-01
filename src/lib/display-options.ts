@@ -35,3 +35,12 @@ export function formatTzLabel(tz: string): string {
     return tz;
   }
 }
+
+/** Time zone of the browser: the fallback when no app-wide time zone has been saved yet. */
+export function browserTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
