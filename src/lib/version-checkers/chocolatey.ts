@@ -27,6 +27,16 @@ async function fetchChocolateyPackage(id: string): Promise<string | null> {
   return res.text();
 }
 
+/**
+ * Chocolatey "package fix" versions append a date to the upstream version
+ * (1.2.3 -> 1.2.3.20251130) when only the package changed: that is not a new release.
+ * A small fourth number (Git for Windows 2.56.1.2 = "windows.2") is a real rebuild and is kept.
+ */
+export function stripPackageFixSuffix(version: string): string {
+  const m = version.match(/^(\d+\.\d+\.\d+)\.(\d{8})$/);
+  return m && /^20\d{6}$/.test(m[2]) ? m[1] : version;
+}
+
 export async function checkChocolatey(packageId: string): Promise<VersionCheckResult> {
   if (!packageId) return { version: null };
 
@@ -43,15 +53,16 @@ export async function checkChocolatey(packageId: string): Promise<VersionCheckRe
     }
 
     if (!xml) return { version: null };
-    const version = extractTag(xml, "Version") || extractTag(xml, "NormalizedVersion");
-    if (!version) return { version: null };
+    const rawVersion = extractTag(xml, "Version") || extractTag(xml, "NormalizedVersion");
+    if (!rawVersion) return { version: null };
+    const version = stripPackageFixSuffix(rawVersion);
 
     return {
       version,
       description: extractTag(xml, "Summary") || extractTag(xml, "Description") || null,
       releaseNotes: extractTag(xml, "ReleaseNotes") || null,
       releaseDate: extractTag(xml, "Published") || extractTag(xml, "LastUpdated") || null,
-      releaseUrl: extractTag(xml, "GalleryDetailsUrl") || `https://community.chocolatey.org/packages/${normalized || packageId}/${version}`,
+      releaseUrl: extractTag(xml, "GalleryDetailsUrl") || `https://community.chocolatey.org/packages/${normalized || packageId}/${rawVersion}`,
       downloadUrl: extractTypedTag(xml, "DownloadUrl") || extractTag(xml, "DownloadUrl") || null,
       rawMetadata: {
         authors: extractTag(xml, "Authors"),

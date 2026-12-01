@@ -106,9 +106,12 @@ export default function DashboardPage() {
   }, []);
 
   const patchItemInState = useCallback((patched: Partial<MonitoredItem> & { id: string }) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === patched.id ? { ...item, ...patched } : item))
-    );
+    const apply = (prev: MonitoredItem[]) =>
+      prev.map((item) => (item.id === patched.id ? { ...item, ...patched } : item));
+    setItems(apply);
+    // The counters at the top are computed from allItems: patch it too, or they stay stale
+    // after a check until the page is reloaded (the CVE lookups finish after "check done").
+    setAllItems(apply);
   }, []);
 
   /** silent: refresh in place, without the spinner that would fold the open bands. */
