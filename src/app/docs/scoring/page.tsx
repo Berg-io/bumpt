@@ -56,15 +56,16 @@ export default function ScoringDocsPage() {
         <section className="space-y-4">
           <h2 className="text-xl font-semibold">Severity Levels</h2>
           <div className="rounded-xl border bg-card p-5 space-y-2 text-sm text-muted-foreground">
-            <p>Scores are mapped to four user-facing levels:</p>
+            <p>The BPT and External scores (0 to 100) share the same four levels:</p>
             <ul className="list-disc pl-5 space-y-1">
-              <li>low</li>
-              <li>medium</li>
-              <li>high</li>
-              <li>critical</li>
+              <li>critical: 90 and above</li>
+              <li>high: 70 to 89</li>
+              <li>medium: 40 to 69</li>
+              <li>low: below 40</li>
             </ul>
             <p>
-              Exact internal cutoffs may evolve over time based on product improvements and calibration feedback.
+              Without any CVE, the technical part of the BPT stays low, so an up-to-date item is not rated medium only
+              because of its business context. The cutoffs may be calibrated in later releases.
             </p>
           </div>
         </section>
@@ -202,7 +203,16 @@ export default function ScoringDocsPage() {
                 known.
               </li>
               <li>
-                <strong>OSV.dev</strong> (ecosystem-aware when package and version are known)
+                <strong>CIRCL Vulnerability-Lookup</strong> (free, no account): searched by CPE vendor and product; its
+                NVD mirror is matched with the same range logic, and CVE.org records add the CNA and CISA Vulnrichment
+                version ranges
+              </li>
+              <li>
+                <strong>ENISA EUVD</strong> (free): a relay asked only when no other CPE source answered
+              </li>
+              <li>
+                <strong>OSV.dev</strong> (ecosystem-aware when package and version are known; in Professional, also the
+                Linux distribution packages reported by the collection agent)
               </li>
               <li>
                 <strong>GitHub Advisory</strong> (package advisories with the patched version)
@@ -219,18 +229,58 @@ export default function ScoringDocsPage() {
               </li>
             </ul>
             <p className="text-sm text-muted-foreground">
-              OSV, GitHub Advisory and NVD return per-CVE details: summary, CVSS, severity, publication date and fixed
-              version. The external score uses the highest CVSS reported by any provider.
+              OSV, GitHub Advisory, NVD and CIRCL return per-CVE details: summary, CVSS score and vector, CWE,
+              severity, publication date, fixed version and advisory, patch or exploit links. The external score uses
+              the highest CVSS reported by any provider.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Lookups go through a queue that survives restarts, with a rate limit per source, a 15-minute pause after
+              3 failures in a row, and a cache of every answer per product and version (6 to 24 hours; the last answer,
+              up to 7 days old, is used when a source fails). An item is <strong>unknown</strong> (<code>CVE ?</code>)
+              only when no source answered for what it needs: its package ecosystem (OSV, GitHub Advisory) or its CPE
+              product (NVD, CIRCL, EUVD). Settings &gt; CVE sources shows the state of each source.
             </p>
             <p className="text-sm text-muted-foreground">
               CVEs are deduplicated and recorded per item with their detection date. A CVE is marked resolved only when
-              every provider answered (an outage never closes CVEs) or when the installed version changed; acknowledging
-              an update closes the CVEs whose known fix it includes. This history feeds the{" "}
+              every provider answered or when the installed version changed, and a CVE reported only by a source that
+              did not answer stays open; marking an update closes the CVEs whose known fix it includes. This history
+              feeds the{" "}
               <a href="/docs/guide#timeline" className="text-primary hover:underline">Timeline</a>.
             </p>
             <p className="text-sm text-muted-foreground">
               To reduce misses across heterogeneous source naming, enrichment can try multiple normalized keyword aliases
               (for example product/repository/image variants) before concluding no match.
+            </p>
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold">Per-CVE Priority and Deadlines</h2>
+          <div className="rounded-xl border p-5 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Besides the item scores, each CVE gets its own priority from 0 to 10, in the spirit of Tenable VPR: the
+              CVSS base score, raised by CISA KEV, a public exploit and a high EPSS, lowered for local or physical
+              attack vectors and for a very low EPSS without known exploitation. A CVE in CISA KEV is at least 9. The
+              dashboard colours the CVE count of a row by its worst priority and the Vulnerabilities view is sorted by
+              it.
+            </p>
+            <ul className="space-y-1 text-sm">
+              <li>
+                <strong>Critical</strong> (9 to 10): fix within 7 days
+              </li>
+              <li>
+                <strong>High</strong> (7 to 8.9): within 30 days
+              </li>
+              <li>
+                <strong>Medium</strong> (4 to 6.9): within 90 days
+              </li>
+              <li>
+                <strong>Low</strong> (below 4): within 180 days
+              </li>
+            </ul>
+            <p className="text-sm text-muted-foreground">
+              The deadline counts from the detection date, or is the CISA due date when that one is earlier. Missed
+              deadlines come first in the Vulnerabilities view.
             </p>
           </div>
         </section>

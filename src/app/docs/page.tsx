@@ -28,7 +28,7 @@ const CARDS: DocCard[] = [
     href: "/docs/guide",
     title: "User guide",
     description:
-      "Install and upgrade, dashboard statuses, items and check sources, CVE with EPSS and KEV, the Timeline, roles and two-factor authentication.",
+      "Install and upgrade, the dashboard and its views, risk acceptance and remediation, CVE sources and priorities, the Timeline, notifications, roles and settings.",
     cta: "Read the guide",
     icon: <Compass className="h-5 w-5 text-primary" />,
   },

@@ -29,12 +29,17 @@ Change the default password immediately after first login.
 | Check sources | 44 (42 built-in + JSON API + HTML scraper) | 44 |
 | Dashboard + TV/NOC mode | Yes | Yes |
 | Audit logs | Yes | Yes |
-| Release metadata + CVE enrichment | Yes | Yes |
+| Release metadata + CVE enrichment (OSV, GitHub, NVD, CIRCL, EUVD, EPSS, KEV) | Yes | Yes |
+| Vulnerability view, per-CVE priority and fix deadlines | Yes | Yes |
+| Risk acceptance + remediation tracking | Yes | Yes |
+| In-app notifications (bell + toasts) | Yes | Yes |
+| Viewer / Admin / Super admin roles + two-factor authentication | Yes | Yes |
 | CSV export / print | Yes | Yes |
 | Languages | 13 | 13 |
 | Databases | SQLite, PostgreSQL, MariaDB | + MSSQL |
+| Collection agent (Linux, Windows) + machine view | No | Yes |
 | AI enrichment | No | Yes |
-| Webhooks + notifications | No | Yes |
+| Webhooks + e-mail alerts | No | Yes |
 | Scheduled reports | No | Yes |
 | SSO (SAML + OIDC) | No | Yes |
 | REST API + API keys | No | Yes |
@@ -54,13 +59,30 @@ Your data stays in the same volume: point `BUMPT_IMAGE` to the Professional imag
 
 ## What bum.pt does
 
-- Global dashboard with status cards and filters
+- Global dashboard with status cards, filters, and a detail band under each row (recommended action, CVEs, release notes, history)
+- Software and Vulnerabilities views; one row per open CVE, sorted by missed deadline then priority
+- Row actions: check now, mark as updated, accept a risk (with reason and expiry), plan a remediation (owner, due date)
 - Fullscreen TV/NOC view (`/overview`)
-- Item-level history, release notes, and acknowledgement workflow
-- CVE enrichment after checks (OSV, NVD, GitHub Advisory, optional VulnDB)
-- Role-based access control (`ADMIN`, `SUPER_ADMIN`)
-- i18n (13 languages), dark mode, responsive UI
+- CVE enrichment after checks with a queue, per-source rate limits, a cache and fallbacks (see below)
+- Per-CVE priority from 0 to 10 (CVSS weighted by CISA KEV, public exploit, EPSS, attack vector) with fix deadlines of 7, 30, 90 or 180 days
+- CVE Timeline and in-app notifications for new versions, new CVEs, KEV additions, end of life and failed checks
+- Role-based access control (`VIEWER`, `ADMIN`, `SUPER_ADMIN`), two-factor authentication, per-account display preferences
+- i18n (13 languages), dark mode, responsive UI with a card view on phones
 - Audit logs for admin operations
+
+## CVE sources
+
+| Source | Role |
+|---|---|
+| OSV.dev, GitHub Advisory | Packages (npm, PyPI, Go, Maven, NuGet, crates, …) |
+| NVD | Products matched by CPE (`NVD_API_KEY` raises the rate limit) |
+| CIRCL Vulnerability-Lookup | Products matched by CPE, free, no account |
+| ENISA EUVD | Relay when no other CPE source answered |
+| FIRST EPSS, CISA KEV | Exploitation probability and known exploited vulnerabilities |
+| OSV (Linux distributions) | Professional: dpkg/apk packages reported by the agent |
+| VulnDB | Optional, paid, with your own credentials |
+
+Every answer is cached per product and version, a failing source falls back to its last answer (up to 7 days), and a source is paused for 15 minutes after 3 failures in a row. An item shows `CVE ?` only when no source answered for it. **Settings > CVE sources** shows the state of each source and the lookup queue.
 
 ## Built-in check sources
 
@@ -76,6 +98,7 @@ Connector details are available in the running app and docs.
 
 ## Professional capabilities
 
+- Collection agent (single Rust binary for Linux and Windows) that reports installed software and Windows updates; machines running the same program share one item, and the dashboard gets a Machines view
 - AI enrichment as a complementary post-processing layer after source checks and CVE APIs (OpenAI, Anthropic, Mistral, OpenAI-compatible self-hosted endpoints)
 - Webhooks and notifications (Slack, Discord, Teams, SMTP, custom HTTP)
 - Scheduled reports
@@ -120,8 +143,9 @@ ADMIN_PASSWORD=change_me
 - Reverse proxy:
   - `CADDY_DOMAIN`, `CADDY_HTTP_PORT`, `CADDY_HTTPS_PORT`, `CADDY_TLS_EMAIL`
 - Optional provider keys:
-  - `GITHUB_TOKEN`, `GITLAB_TOKEN`, `WINGET_API_KEY`, `NVD_API_KEY`
+  - `GITHUB_TOKEN`, `GITLAB_TOKEN`, `BITBUCKET_TOKEN`, `WINGET_API_KEY`, `NVD_API_KEY`
   - `LIBRARIES_IO_API_KEY` (required by the Libraries.io source, paid service)
+  - `VULNDB_CLIENT_ID`, `VULNDB_CLIENT_SECRET` (optional paid CVE source)
 
 ### Professional-only options
 
@@ -130,10 +154,14 @@ ADMIN_PASSWORD=change_me
 - AI:
   - `AI_ENRICHMENT_ENABLED`, `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`
   - `AI_TIMEOUT`, `AI_MAX_RETRIES`, `AI_QUOTA_PER_RUN`, `AI_PROMPT_TEMPLATE`
-  - `AI_PROVIDER`, `AI_OPENAI_KEY`, `AI_ANTHROPIC_KEY`, `AI_MISTRAL_KEY`
+  - `AI_OPENAI_KEY`, `AI_OPENAI_MODEL`, `AI_ANTHROPIC_KEY`, `AI_ANTHROPIC_MODEL`, `AI_MISTRAL_KEY`, `AI_MISTRAL_MODEL`
   - `AI_SELF_HOSTED_URL`, `AI_SELF_HOSTED_KEY`, `AI_SELF_HOSTED_MODEL`
 - SSO:
   - `SAML_*`, `OIDC_*`
+  - `SSO_ALLOWED_DOMAINS`, `SSO_DEFAULT_ROLE`, `SSO_ALLOW_ACCOUNT_LINKING`
+- Notifications and reports:
+  - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`
+  - `WEBHOOK_SLACK_URL`, `WEBHOOK_DISCORD_URL`, `WEBHOOK_TEAMS_URL`, `WEBHOOK_CUSTOM_URL`, `WEBHOOK_CUSTOM_SECRET`, `WEBHOOK_EMAIL_RECIPIENTS`, `WEBHOOK_EVENTS`
 - MCP stdio client:
   - `MCP_API_URL`, `MCP_API_KEY`
 
@@ -160,9 +188,10 @@ For full variable descriptions, use `.env.example` as the source of truth.
 
 ## API and docs
 
+- Docs in the app: `/docs` (user guide `/docs/guide`, risk scoring `/docs/scoring`)
 - OpenAPI spec: `/api/openapi`
-- Interactive docs: `/docs` (user guide `/docs/guide`, risk scoring `/docs/scoring`)
 - Health check: `/api/health`
+- REST API explorer (Professional): `/docs/api`
 - MCP docs (Professional): `/docs/mcp`
 - Collection agent docs (Professional): `/docs/agent`
 
@@ -218,21 +247,6 @@ docker compose up -d --remove-orphans
 Migrations are applied automatically during startup. Back up your data first (see above). With PostgreSQL or MariaDB, the container refuses to start when a schema change would delete data; set `PRISMA_ACCEPT_DATA_LOSS=true` once if the change is expected.
 
 `latest` only moves on releases. Pushes to `main` publish the `edge` tag, for testing only.
-
-## Release flow (SemVer)
-
-Use `package.json` version as the single source of truth. See [docs/RELEASING.md](docs/RELEASING.md) for the full checklist.
-
-1. Bump version in `package.json` (e.g. `0.1.0` -> `0.2.0`)
-2. Add `release-notes/vX.Y.Z.md` and run `npm run release:prepare`
-3. Create and push release tag:
-
-```bash
-git tag pro/vX.Y.Z
-git push origin pro/vX.Y.Z
-```
-
-CI validates that `package.json` version matches tag `X.Y.Z`, then publishes Pro and Community releases and Docker images.
 
 ## License
 

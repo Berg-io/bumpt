@@ -12,6 +12,8 @@ import {
   Cpu,
   FileBarChart,
   Settings,
+  ListChecks,
+  Bell,
 } from "lucide-react";
 import { ReleaseBadge } from "@/components/layout/release-badge";
 import {
@@ -28,9 +30,11 @@ import {
 const TOC = [
   { id: "install", label: "Install and upgrade" },
   { id: "dashboard", label: "Dashboard and statuses" },
+  { id: "decisions", label: "Row actions, risk acceptance, remediation" },
   { id: "items", label: "Items and check sources" },
   { id: "cve", label: "Vulnerabilities (CVE, EPSS, KEV)" },
   { id: "timeline", label: "Timeline" },
+  { id: "notifications", label: "Notifications" },
   { id: "users", label: "Users, roles and your account" },
   { id: "settings", label: "Settings" },
   { id: "reports", label: "Scheduled reports" },
@@ -42,8 +46,16 @@ const STATUSES: Array<[string, string, string]> = [
   ["End of life", "Red outline, hollow dot", "The installed release is no longer supported by its vendor."],
   ["Vulnerable", "Filled red", "At least one known CVE affects the installed version."],
   ["Check failed", "Grey, warning icon", "The last version check got no answer. Hover the badge to read the error; the data may be stale."],
+  ["Awaiting first check", "Grey", "The item has a source but has not been checked yet. It is checked right after creation and is not counted as up to date."],
   ["Outdated", "Amber", "A newer version exists on the check source."],
-  ["Up to date", "Green", "The installed version is the latest one (of the tracked branch, when set)."],
+  ["Up to date", "Green", "The installed version is the latest one (of the tracked branch, when set). Equivalent spellings (2.62 and 2.62.0) and an installed version ahead of the source are not reported as outdated."],
+];
+
+const PRIORITY_LEVELS: Array<[string, string, string]> = [
+  ["Critical", "9 to 10", "7 days"],
+  ["High", "7 to 8.9", "30 days"],
+  ["Medium", "4 to 6.9", "90 days"],
+  ["Low", "below 4", "180 days"],
 ];
 
 const SOURCE_GROUPS: Array<[string, string]> = [
@@ -191,9 +203,82 @@ docker compose up -d --remove-orphans`}</Snippet>
               <C>/overview</C> is a fullscreen TV / NOC view of the same data.
             </li>
             <li>
-              The refresh action on a row checks the item immediately and shows a tick, or the error, when it is done.
-              Acknowledge an update once you have installed it: the current version becomes the latest one and the
-              CVEs fixed in that version are closed.
+              Each row shows the number of open CVEs, coloured by the worst per-CVE priority, a <strong>KEV</strong>{" "}
+              badge when one of them is actively exploited, and a <C>CVE ?</C> tag when the CVE lookup is incomplete
+              (no source answered for that product yet; it is retried automatically).
+            </li>
+            <li>Counters and rows refresh by themselves after checks, without reloading the page.</li>
+          </ul>
+
+          <h3 className="font-semibold pt-2">Detail band</h3>
+          <p className="text-sm text-muted-foreground">
+            Click a row (or press Enter) to unfold a detail band under it; several bands can stay open. Esc folds it,
+            the arrow keys move between rows, and <C>/dashboard?item=&lt;id&gt;</C> opens a row unfolded (
+            <strong>Copy link</strong>).
+          </p>
+          <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
+            <li>
+              Four tiles come first: the <strong>recommended action</strong> (update to version X, which fixes N CVEs,
+              with download and vendor advisory links), the <strong>worst CVE priority</strong> with the BPT and
+              external scores, <strong>exposure and deadline</strong>, and the <strong>decision</strong> (risk accepted
+              or remediation, see below).
+            </li>
+            <li>
+              Tabs: <strong>Vulnerabilities</strong> (priority, exploitation, attack vector, CVSS, fixed version,
+              deadline; click a CVE for its summary, CWE, KEV dates, EPSS, fix and advisory links),{" "}
+              <strong>Machines</strong> (machines that report the program through the collection agent, Professional),{" "}
+              <strong>Release notes</strong> (with the AI analysis in Professional), <strong>History</strong> and{" "}
+              <strong>All fields</strong>.
+            </li>
+            <li>
+              When a CVE source did not answer, the band says which one, whether other sources covered the product,
+              and when a cached answer was used.
+            </li>
+          </ul>
+
+          <h3 className="font-semibold pt-2">Views</h3>
+          <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
+            <li>
+              <strong>Software</strong>: one row per item (default).
+            </li>
+            <li>
+              <strong>Vulnerabilities</strong>: one row per open CVE, missed deadlines first, then by priority. The band
+              shows the recommended action, the CVE detail and, with agents, a machine × version grid.
+            </li>
+            <li>
+              <strong>Machines</strong> <ProBadge />: one row per agent machine with its OS, programs (and how many are
+              behind), open CVEs, KEV, overdue count and last report. Shown when collection agents are available.
+            </li>
+          </ul>
+        </DocsSection>
+
+        <DocsSection id="decisions" title="Row actions, risk acceptance, remediation" icon={ListChecks}>
+          <p className="text-sm text-muted-foreground">
+            The <strong>…</strong> button at the end of a row (and on the mobile cards) opens the actions of the item.
+            Viewers do not see it.
+          </p>
+          <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
+            <li>
+              <strong>Check now</strong> (items with an automatic source): the status shows &quot;Checking…&quot; until
+              the result arrives.
+            </li>
+            <li>
+              <strong>Mark as updated</strong> (only when a newer version exists): the installed version becomes the
+              latest one and the CVEs fixed in that version are closed.
+            </li>
+            <li>
+              <strong>Accept the risk…</strong>: a reason is required, valid for 30 days, 90 days, 6 months or a date of
+              your choice (one year at most). A purple <strong>Risk accepted</strong> pill appears next to the status;
+              hover it to see who accepted it, when, until when and why. It disappears by itself once the date has
+              passed, and it can be revoked.
+            </li>
+            <li>
+              <strong>Plan a remediation…</strong>: owner (you by default), due date and planned action or ticket. A
+              blue <strong>Remediation · date</strong> pill appears, and turns red (<strong>Remediation overdue</strong>)
+              once the due date has passed. The remediation can be edited or closed.
+            </li>
+            <li>
+              Every decision is written to the audit <strong>Logs</strong>.
             </li>
           </ul>
         </DocsSection>
@@ -201,8 +286,9 @@ docker compose up -d --remove-orphans`}</Snippet>
         <DocsSection id="items" title="Items and check sources" icon={Package}>
           <p className="text-sm text-muted-foreground">
             An item is one product you run: a software, a Docker image, a service or an operating system. Create it in{" "}
-            <strong>Items</strong>, choose its <strong>check source</strong> first, then enter the installed version.
-            The status is computed as soon as a source is set.
+            <strong>Items</strong>, choose its <strong>check source</strong> first, then enter the installed version
+            (required). The latest version is read from the source, and the item is checked right after creation.
+            Changing the installed version or the source later re-runs the check and the CVE lookup.
           </p>
           <div className="rounded-xl border overflow-hidden">
             <table className="w-full text-sm">
@@ -296,8 +382,32 @@ docker compose up -d --remove-orphans`}</Snippet>
                   <td className="px-4 py-2.5">Package advisories with the patched version (pub included).</td>
                 </tr>
                 <tr>
+                  <td className="px-4 py-2.5 font-medium text-foreground">CIRCL Vulnerability-Lookup</td>
+                  <td className="px-4 py-2.5">
+                    Free, no account. Searched by CPE vendor and product; reads its NVD mirror and the CVE.org records
+                    (CNA and CISA Vulnrichment version ranges). Covers products when NVD is slow or refuses requests.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2.5 font-medium text-foreground">ENISA EUVD</td>
+                  <td className="px-4 py-2.5">
+                    European vulnerability database, free. Asked only as a relay when no other CPE source answered.
+                  </td>
+                </tr>
+                {IS_PRO_EDITION && (
+                  <tr>
+                    <td className="px-4 py-2.5 font-medium text-foreground">
+                      OSV (Linux distributions) <ProBadge />
+                    </td>
+                    <td className="px-4 py-2.5">
+                      Distribution packages (dpkg, apk) reported by the collection agent, looked up in the Debian,
+                      Ubuntu, Alpine… advisories of OSV.
+                    </td>
+                  </tr>
+                )}
+                <tr>
                   <td className="px-4 py-2.5 font-medium text-foreground">VulnDB</td>
-                  <td className="px-4 py-2.5">Optional, with your own Flashpoint VulnDB credentials.</td>
+                  <td className="px-4 py-2.5">Optional, paid, with your own Flashpoint VulnDB credentials.</td>
                 </tr>
                 <tr>
                   <td className="px-4 py-2.5 font-medium text-foreground">FIRST EPSS</td>
@@ -321,9 +431,48 @@ docker compose up -d --remove-orphans`}</Snippet>
               The external score uses the highest CVSS from every provider; KEV and EPSS raise the urgency.
             </li>
             <li>
+              <strong>Per-CVE priority</strong> (0 to 10): the CVSS score weighted by CISA KEV, a public exploit, EPSS
+              and the attack vector; a KEV is at least 9. Each priority has a <strong>deadline</strong> counted from the
+              detection date, or the CISA due date when it is earlier:
+            </li>
+          </ul>
+          <div className="rounded-xl border overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-muted/50 text-left">
+                  <th className="px-4 py-2.5 font-medium">Priority</th>
+                  <th className="px-4 py-2.5 font-medium">Score</th>
+                  <th className="px-4 py-2.5 font-medium">Deadline</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60 text-muted-foreground">
+                {PRIORITY_LEVELS.map(([level, score, deadline]) => (
+                  <tr key={level}>
+                    <td className="px-4 py-2.5 font-medium text-foreground">{level}</td>
+                    <td className="px-4 py-2.5">{score}</td>
+                    <td className="px-4 py-2.5">{deadline}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
+            <li>
+              <strong>Collection</strong>: lookups go through a queue (new items first, then version changes, then
+              routine checks) that survives restarts. Each source has its own rate limit; after 3 failures in a row a
+              source is paused for 15 minutes. Every answer is cached per product and version for 6 to 24 hours, and
+              when a source fails its last answer (up to 7 days old) is used instead.
+            </li>
+            <li>
+              <strong>Unknown (<C>CVE ?</C>)</strong>: an item is unknown only when no source answered for what it
+              needs: the package ecosystem for packages (OSV, GitHub Advisory), the CPE product otherwise (NVD, CIRCL,
+              EUVD). Unknown items are retried after 30 minutes, 1 hour and 2 hours, and again at startup.
+            </li>
+            <li>
               A CVE is marked <strong>resolved</strong> when it is no longer reported for the installed version, but
-              only if every provider answered (an outage never closes CVEs) or the installed version changed.
-              Acknowledging an update closes at once the CVEs whose known fix it includes.
+              only if every provider answered or the installed version changed. A CVE reported only by a source that
+              did not answer stays open: silence is not a fix. Marking an update closes at once the CVEs whose known
+              fix it includes.
             </li>
             <li>
               CVEs quoted in the release notes of the latest version are fixed by that version: they do not mark an item
@@ -331,7 +480,8 @@ docker compose up -d --remove-orphans`}</Snippet>
             </li>
             <li>
               No CVE on an item? Check that its installed version is filled in, that the name matches the vendor&apos;s
-              product name, and, for NVD, set the <C>cpe</C> parameter. CVE data is refreshed at each check.
+              product name, and set the <C>cpe</C> parameter for NVD and CIRCL. CVE data is refreshed at each check;{" "}
+              <strong>Settings &gt; CVE sources</strong> shows the state of every source.
             </li>
           </ul>
         </DocsSection>
@@ -370,6 +520,31 @@ docker compose up -d --remove-orphans`}</Snippet>
           </ul>
         </DocsSection>
 
+        <DocsSection id="notifications" title="Notifications" icon={Bell}>
+          <p className="text-sm text-muted-foreground">
+            The bell in the header (every role) counts the unread findings of the checks, scheduled or manual, and
+            lists the 30 most recent. Click one to open the Timeline (CVE, KEV) or the dashboard. <strong>Mark all as
+            read</strong> applies to your account only.
+          </p>
+          <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
+            <li>
+              Notified: a new version (warning for a major one), new CVEs on an item (critical when CRITICAL or KEV), a
+              known CVE added to CISA KEV, an end of life reached, and scheduled checks that failed (one notification per
+              run).
+            </li>
+            <li>
+              While the app is open, new findings appear as toasts in the bottom right (one summary toast above 3). When
+              you come back, a toast tells you how many findings are unread since your last visit.
+            </li>
+            <li>Only items with monitoring switched on are notified. Notifications are kept 90 days.</li>
+            <li>
+              {IS_PRO_EDITION
+                ? "E-mail, Slack, Discord, Teams and custom webhooks are set in Settings > Notifications."
+                : "Professional also sends alerts by e-mail, Slack, Discord, Teams and custom webhooks."}
+            </li>
+          </ul>
+        </DocsSection>
+
         <DocsSection id="users" title="Users, roles and your account" icon={Users}>
           <div className="rounded-xl border overflow-hidden">
             <table className="w-full text-sm">
@@ -382,7 +557,10 @@ docker compose up -d --remove-orphans`}</Snippet>
               <tbody className="divide-y divide-border/60 text-muted-foreground">
                 <tr>
                   <td className="px-4 py-2.5 font-medium text-foreground">Viewer</td>
-                  <td className="px-4 py-2.5">Read the dashboard, item details and the Timeline. Default for new users.</td>
+                  <td className="px-4 py-2.5">
+                    Read the dashboard (every view), item details, the Timeline and notifications. Default for new
+                    users.
+                  </td>
                 </tr>
                 <tr>
                   <td className="px-4 py-2.5 font-medium text-foreground">Admin</td>
@@ -407,6 +585,11 @@ docker compose up -d --remove-orphans`}</Snippet>
               device.
             </li>
             <li>
+              <strong>Display preferences</strong> in My account override the application defaults for your account
+              only: language, time zone, date and time format, and rows per page. Pick &quot;Default&quot; to follow
+              the General settings again.
+            </li>
+            <li>
               SSO (SAML, OIDC) is available in Professional; <C>SSO_DEFAULT_ROLE=VIEWER</C> makes new SSO users
               read-only.
             </li>
@@ -416,11 +599,17 @@ docker compose up -d --remove-orphans`}</Snippet>
         <DocsSection id="settings" title="Settings" icon={Settings}>
           <p className="text-sm text-muted-foreground">
             <strong>Settings</strong> (super admins) holds what applies to the whole application. Personal settings
-            (password, two-factor authentication) are in My account, not here.
+            (password, two-factor authentication, display preferences) are in My account, not here.
           </p>
           <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
             <li>
-              <strong>General</strong>: language, time zone (used by schedules and reports), date and time format.
+              <strong>General</strong>: default language, time zone (used by schedules and reports; the browser time
+              zone until one is saved), date and time format, rows per page.
+            </li>
+            <li>
+              <strong>CVE sources</strong>: every CVE source with its tier, coverage and status (OK, errors, paused
+              until…, key missing), last answer, requests today and cached answers. Resume a paused source, clear the
+              cache, look up unknown items again, and follow the lookup queue.
             </li>
             <li>
               <strong>Authentication</strong>: SAML and OpenID Connect single sign-on.
@@ -436,7 +625,8 @@ docker compose up -d --remove-orphans`}</Snippet>
               alerts and scheduled reports.
             </li>
             <li>
-              <strong>API Keys</strong>, <strong>AI Analysis</strong> and <strong>License</strong>.
+              <strong>API Keys</strong> (provider keys such as <C>GITHUB_TOKEN</C> and <C>NVD_API_KEY</C>, plus REST
+              API keys in Professional), <strong>AI Analysis</strong> and <strong>License</strong>.
             </li>
           </ul>
           <p className="text-sm text-muted-foreground">
