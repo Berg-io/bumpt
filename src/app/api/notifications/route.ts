@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withAuth } from "@/lib/middleware-auth";
+import { hasRole } from "@/lib/auth";
 
 const DEFAULT_LIMIT = 30;
 const MAX_LIMIT = 100;
@@ -26,9 +27,12 @@ export const GET = withAuth(async (request, { user }) => {
   const state = await prisma.notificationReadState.findUnique({ where: { userId: user.id } });
   const readAt = state?.readAt ?? null;
 
+  // "New Bumpt version" is for admins: viewers cannot upgrade.
+  const typeFilter = hasRole(user.role, ["ADMIN"]) ? {} : { type: { not: "app_update" } };
+
   const [rows, unreadCount] = await Promise.all([
-    prisma.notification.findMany({ orderBy: { createdAt: "desc" }, take: limit }),
-    prisma.notification.count({ where: readAt ? { createdAt: { gt: readAt } } : {} }),
+    prisma.notification.findMany({ where: typeFilter, orderBy: { createdAt: "desc" }, take: limit }),
+    prisma.notification.count({ where: readAt ? { ...typeFilter, createdAt: { gt: readAt } } : typeFilter }),
   ]);
 
   return NextResponse.json({

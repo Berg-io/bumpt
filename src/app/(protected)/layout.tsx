@@ -12,6 +12,8 @@ import { LicenseBanner } from "@/components/license-banner";
 import { I18nProvider } from "@/components/i18n-provider";
 import { ReleaseBadge } from "@/components/layout/release-badge";
 import { NotificationsProvider } from "@/components/notifications/notifications-provider";
+import { AppUpdateProvider } from "@/components/app-update/app-update-provider";
+import { AppUpdateBanner } from "@/components/app-update/app-update-banner";
 
 function ProtectedContent({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -50,6 +52,7 @@ function ProtectedContent({ children }: { children: React.ReactNode }) {
       <AppSidebar />
       <div className="flex flex-1 flex-col overflow-auto">
         <LicenseBanner />
+        <AppUpdateBanner />
         <main className="flex flex-1 flex-col">{children}</main>
         <ReleaseBadge />
       </div>
@@ -68,7 +71,9 @@ export default function ProtectedLayout({
         <LicenseProvider>
           <ToastProvider>
             <NotificationsProvider>
-              <ProtectedContent>{children}</ProtectedContent>
+              <AppUpdateProvider>
+                <ProtectedContent>{children}</ProtectedContent>
+              </AppUpdateProvider>
             </NotificationsProvider>
           </ToastProvider>
         </LicenseProvider>

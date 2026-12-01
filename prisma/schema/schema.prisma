@@ -250,7 +250,7 @@ model CsvDataEntry {
 /// In-app findings of the version checks (new version, new CVE, KEV, end of life, failed scheduled checks).
 model Notification {
   id        String   @id @default(cuid())
-  /// version_new | cve_new | kev_new | eol | check_failed
+  /// version_new | cve_new | kev_new | eol | check_failed | app_update
   type      String
   /// info | warning | critical
   severity  String   @default("info")

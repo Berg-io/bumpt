@@ -15,6 +15,9 @@ import { Cron } from "croner";
 
 const DEFAULT_CHECK_SCHEDULE = "0 0 */6 * * *";
 const DEFAULT_REPORTS_SCHEDULE = "0 0 * * * *";
+const DEFAULT_APP_UPDATE_SCHEDULE = "0 17 7 * * *";
+/** First check for a new Bumpt version shortly after startup, once the server answers. */
+const APP_UPDATE_STARTUP_DELAY_MS = 2 * 60 * 1000;
 
 const INSECURE_CRON_SECRETS = new Set([
   "",
@@ -77,4 +80,11 @@ export function startScheduler(): void {
   ensureCronSecret();
   schedule(process.env.CRON_SCHEDULE || DEFAULT_CHECK_SCHEDULE, "Version checks", "/api/cron/check");
   schedule(process.env.REPORTS_SCHEDULE || DEFAULT_REPORTS_SCHEDULE, "Scheduled reports", "/api/cron/reports");
+
+  if (process.env.APP_UPDATE_CHECK === "false") {
+    console.log("[Scheduler] New version check disabled (APP_UPDATE_CHECK=false)");
+    return;
+  }
+  schedule(process.env.APP_UPDATE_SCHEDULE || DEFAULT_APP_UPDATE_SCHEDULE, "New version check", "/api/cron/app-update");
+  setTimeout(() => void callCronEndpoint("/api/cron/app-update", "New version check (startup)"), APP_UPDATE_STARTUP_DELAY_MS).unref?.();
 }

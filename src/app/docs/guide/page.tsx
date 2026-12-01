@@ -538,6 +538,13 @@ docker compose up -d --remove-orphans`}</Snippet>
             </li>
             <li>Only items with monitoring switched on are notified. Notifications are kept 90 days.</li>
             <li>
+              New Bumpt version (admins and super admins only): once a day the server reads the published releases on
+              GitHub. A new version shows up in the bell with the upgrade command and its release notes, and as a pill
+              next to the version number at the bottom right. When the release fixes a vulnerability in Bumpt, a banner
+              is also shown at the top of every page until you upgrade or hide it until the next version. Turn this off
+              in Settings &gt; General, or with <C>APP_UPDATE_CHECK=false</C> for installs without internet access.
+            </li>
+            <li>
               {IS_PRO_EDITION
                 ? "E-mail, Slack, Discord, Teams and custom webhooks are set in Settings > Notifications."
                 : "Professional also sends alerts by e-mail, Slack, Discord, Teams and custom webhooks."}
@@ -604,7 +611,9 @@ docker compose up -d --remove-orphans`}</Snippet>
           <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
             <li>
               <strong>General</strong>: default language, time zone (used by schedules and reports; the browser time
-              zone until one is saved), date and time format, rows per page.
+              zone until one is saved), date and time format, rows per page. Below, <strong>Bumpt updates</strong>: the
+              daily check for a new version, the banner for security fixes, the result of the last check and a{" "}
+              <strong>Check now</strong> button.
             </li>
             <li>
               <strong>CVE sources</strong>: every CVE source with its tier, coverage and status (OK, errors, paused

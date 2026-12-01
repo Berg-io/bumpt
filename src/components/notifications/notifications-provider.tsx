@@ -9,7 +9,7 @@ import type { TranslationKeys } from "@/i18n/de";
 
 export interface AppNotification {
   id: string;
-  type: "version_new" | "cve_new" | "kev_new" | "eol" | "check_failed" | string;
+  type: "version_new" | "cve_new" | "kev_new" | "eol" | "check_failed" | "app_update" | string;
   severity: "info" | "warning" | "critical" | string;
   itemId: string | null;
   itemName: string | null;
@@ -92,6 +92,11 @@ export function describeNotification(n: AppNotification, t: TranslationKeys, for
         .replace("{items}", items);
       break;
     }
+    case "app_update":
+      text = t.appUpdate.notifText
+        .replace("{latest}", str(d.latestVersion))
+        .replace("{current}", str(d.currentVersion) || "?");
+      break;
     default:
       text = n.type;
   }

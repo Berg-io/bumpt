@@ -91,4 +91,11 @@ export const SETTING_KEYS = {
   SMTP_USER: "smtp_user",
   SMTP_PASSWORD: "smtp_password",
   SMTP_FROM: "smtp_from",
+  APP_UPDATE_CHECK_ENABLED: "app_update_check_enabled",
+  APP_UPDATE_BANNER_ENABLED: "app_update_banner_enabled",
+  APP_UPDATE_LATEST: "app_update_latest",
+  APP_UPDATE_RELEASE_URL: "app_update_release_url",
+  APP_UPDATE_SECURITY_VERSIONS: "app_update_security_versions",
+  APP_UPDATE_CHECKED_AT: "app_update_checked_at",
+  APP_UPDATE_LAST_ERROR: "app_update_last_error",
 } as const;

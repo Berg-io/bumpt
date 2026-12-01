@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
  * logged and swallowed.
  */
 
-export const NOTIFICATION_TYPES = ["version_new", "cve_new", "kev_new", "eol", "check_failed"] as const;
+export const NOTIFICATION_TYPES = ["version_new", "cve_new", "kev_new", "eol", "check_failed", "app_update"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export type NotificationSeverity = "info" | "warning" | "critical";
 

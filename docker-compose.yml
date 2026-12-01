@@ -40,6 +40,8 @@ services:
       - SCHEDULER_ENABLED=${SCHEDULER_ENABLED:-true}
       - CRON_SCHEDULE=${CRON_SCHEDULE:-0 0 */6 * * *}
       - REPORTS_SCHEDULE=${REPORTS_SCHEDULE:-0 0 * * * *}
+      # Daily check for a new Bumpt version; "false" for installs without internet access
+      - APP_UPDATE_CHECK=${APP_UPDATE_CHECK:-true}
       # Only needed to call /api/cron/* from outside; generated when left default.
       - CRON_SECRET=${CRON_SECRET:-}
       # License
