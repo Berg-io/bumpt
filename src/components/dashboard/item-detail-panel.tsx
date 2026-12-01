@@ -1,5 +1,6 @@
 "use client";
 
+import { EDITION } from "@/pro/edition";
 import { Fragment, useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -90,6 +91,8 @@ const SOURCE_LABELS: Record<string, string> = {
 /** While a CVE lookup runs, the band asks again this often, at most POLL_MAX times. */
 const POLL_MS = 6000;
 const POLL_MAX = 40;
+
+const AGENTS_IN_EDITION = (EDITION as string) === "pro";
 
 type TabKey = "vulns" | "hosts" | "notes" | "history" | "fields";
 
@@ -225,7 +228,8 @@ export function ItemDetailPanel({
 
   const tabs: { key: TabKey; label: string; count?: number; danger?: boolean }[] = [
     { key: "vulns", label: d.tabVulns, count: vulns.length, danger: vulns.length > 0 },
-    { key: "hosts", label: d.tabHosts, count: hosts.length },
+    // Machines come from collection agents: the Community edition has none, so no empty tab there.
+    ...(AGENTS_IN_EDITION || hosts.length > 0 ? [{ key: "hosts" as const, label: d.tabHosts, count: hosts.length }] : []),
     { key: "notes", label: d.tabNotes },
     { key: "history", label: d.tabHistory, count: item.logs?.length ?? 0 },
     { key: "fields", label: d.tabFields },

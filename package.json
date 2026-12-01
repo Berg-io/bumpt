@@ -60,7 +60,6 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/ms": "^2.1.0",
     "@types/node": "^25.2.3",
-    "@types/nodemailer": "^7.0.11",
     "@types/react": "^19.2.14",
     "@types/qrcode": "^1.5.5",
     "@types/react-dom": "^19.2.3",
