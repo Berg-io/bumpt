@@ -160,6 +160,60 @@ model ItemVulnerability {
   @@map("item_vulnerabilities")
 }
 
+/// Last answer of one CVE provider for one product and version
+/// (src/lib/cve-enrichment/provider-cache.ts). Reused while fresh, and as a
+/// fallback when the provider does not answer.
+model CveProviderCache {
+  id           String   @id @default(cuid())
+  provider     String
+  /// SHA-1 of the lookup (product identifiers and version).
+  cacheKey     String   @map("cache_key")
+  findingsJson String   @map("findings_json")
+  findingCount Int      @default(0) @map("finding_count")
+  fetchedAt    DateTime @default(now()) @map("fetched_at")
+  expiresAt    DateTime @map("expires_at")
+
+  @@unique([provider, cacheKey], map: "cve_provider_cache_key")
+  @@index([fetchedAt], map: "cve_provider_cache_fetched_idx")
+  @@map("cve_provider_cache")
+}
+
+/// Health of each CVE provider: last answer, last error, pause after repeated failures.
+model CveProviderStatus {
+  provider            String    @id
+  lastSuccessAt       DateTime? @map("last_success_at")
+  lastFailureAt       DateTime? @map("last_failure_at")
+  lastError           String?   @map("last_error")
+  consecutiveFailures Int       @default(0) @map("consecutive_failures")
+  pausedUntil         DateTime? @map("paused_until")
+  /// Day (YYYY-MM-DD, UTC) that callsToday counts.
+  callsDay            String?   @map("calls_day")
+  callsToday          Int       @default(0) @map("calls_today")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  @@map("cve_provider_status")
+}
+
+/// Queue of CVE lookups (src/lib/cve-enrichment/queue.ts): one row per item waiting.
+model CveLookupJob {
+  id        String   @id @default(cuid())
+  itemId    String   @unique @map("item_id")
+  priority  Int      @default(0)
+  reason    String   @default("check")
+  /// pending or running.
+  status    String   @default("pending")
+  /// A new request arrived while the lookup was running: run it again afterwards.
+  dirty     Boolean  @default(false)
+  attempts  Int      @default(0)
+  runAfter  DateTime @default(now()) @map("run_after")
+  lastError String?  @map("last_error")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([status, runAfter], map: "cve_lookup_jobs_status_run_idx")
+  @@map("cve_lookup_jobs")
+}
+
 model AuditLog {
   id          String   @id @default(cuid())
   action      String

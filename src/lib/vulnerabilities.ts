@@ -217,6 +217,13 @@ export interface CveScanState {
   total: number | null;
   /** Sources that could not be queried in the last lookup (network or HTTP error). */
   failedSources: string[];
+  /** Failed sources whose previous answer (cached) was used instead. */
+  staleSources: string[];
+  /**
+   * No source answered for the item's product (package ecosystem or CPE): an
+   * empty result does not mean "no known vulnerability".
+   */
+  incomplete: boolean;
   /** The installed version is a placeholder (0, 0.0.0): few CVE ranges start that low. */
   placeholderVersion: boolean;
 }
@@ -232,7 +239,15 @@ export function readCveScan(
   enabled: boolean,
   hasSource = true
 ): CveScanState {
-  type ScanMeta = { versionQueried?: unknown; updatedAt?: unknown; cpes?: unknown; total?: unknown; failedSources?: unknown };
+  type ScanMeta = {
+    versionQueried?: unknown;
+    updatedAt?: unknown;
+    cpes?: unknown;
+    total?: unknown;
+    failedSources?: unknown;
+    staleSources?: unknown;
+    incomplete?: unknown;
+  };
   let meta: ScanMeta | null = null;
   try {
     const parsed = rawMetadata ? (JSON.parse(rawMetadata) as { cveMetadata?: ScanMeta | null }) : null;
@@ -241,6 +256,8 @@ export function readCveScan(
     meta = null;
   }
   const versionQueried = typeof meta?.versionQueried === "string" ? meta.versionQueried : null;
+  const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : []);
+  const failedSources = strings(meta?.failedSources);
   return {
     pending: enabled && hasSource && !!currentVersion && (!meta || versionQueried !== currentVersion),
     disabled: !enabled,
@@ -248,7 +265,10 @@ export function readCveScan(
     versionQueried,
     products: Array.isArray(meta?.cpes) ? meta.cpes.filter((v): v is string => typeof v === "string") : [],
     total: typeof meta?.total === "number" ? meta.total : null,
-    failedSources: Array.isArray(meta?.failedSources) ? meta.failedSources.filter((v): v is string => typeof v === "string") : [],
+    failedSources,
+    staleSources: strings(meta?.staleSources),
+    // Lookups recorded before coverage was tracked: any failed source made them incomplete.
+    incomplete: typeof meta?.incomplete === "boolean" ? meta.incomplete : failedSources.length > 0,
     placeholderVersion: isPlaceholderVersion(currentVersion),
   };
 }

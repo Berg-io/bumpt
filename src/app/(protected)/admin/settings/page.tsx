@@ -42,11 +42,13 @@ import {
   Bell,
   Plus,
   Send,
+  ShieldAlert,
 } from "lucide-react";
+import { CveSourcesPanel } from "@/components/settings/cve-sources-panel";
 import { COMMON_TIMEZONES, DATE_FORMATS, formatTzLabel } from "@/lib/display-options";
 
-type Tab = "apiKeys" | "sso" | "general" | "database" | "csvData" | "ai" | "notifications" | "license";
-const TAB_IDS: readonly Tab[] = ["general", "sso", "apiKeys", "csvData", "ai", "notifications", "database", "license"];
+type Tab = "apiKeys" | "cveSources" | "sso" | "general" | "database" | "csvData" | "ai" | "notifications" | "license";
+const TAB_IDS: readonly Tab[] = ["general", "sso", "apiKeys", "cveSources", "csvData", "ai", "notifications", "database", "license"];
 
 // Keep a local default template so Community build does not depend on Pro-only AI prompt modules.
 const DEFAULT_AI_PROMPT_TEMPLATE = [
@@ -813,6 +815,7 @@ export default function SettingsPage() {
     { id: "general", label: t.settings.tabs.general, icon: <Globe className="h-4 w-4" /> },
     { id: "sso", label: t.settings.tabs.sso, icon: <Shield className="h-4 w-4" />, locked: !license?.ssoEnabled },
     { id: "apiKeys", label: t.settings.tabs.apiKeys, icon: <Key className="h-4 w-4" /> },
+    { id: "cveSources", label: t.settings.tabs.cveSources, icon: <ShieldAlert className="h-4 w-4" /> },
     { id: "csvData", label: t.settings.tabs.csvData, icon: <FileSpreadsheet className="h-4 w-4" /> },
     { id: "ai", label: t.settings.tabs.ai, icon: <Bot className="h-4 w-4" />, locked: !license?.aiEnabled },
     { id: "notifications", label: t.settings.tabs.notifications, icon: <Bell className="h-4 w-4" />, locked: !license?.webhooksEnabled },
@@ -1356,6 +1359,8 @@ export default function SettingsPage() {
           )}
         </div>
       )}
+
+      {activeTab === "cveSources" && <CveSourcesPanel onOpenApiKeys={() => setActiveTab("apiKeys")} />}
 
       {activeTab === "sso" && !license?.ssoEnabled && (
         renderProFeatureGate("Authentication")

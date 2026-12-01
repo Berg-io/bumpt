@@ -77,7 +77,15 @@ interface ItemDetail extends DecisionFields {
   cveScan?: CveScanState;
 }
 
-const SOURCE_LABELS: Record<string, string> = { nvd: "NVD", osv: "OSV", github_advisory: "GitHub Advisory", vulndb: "VulnDB" };
+const SOURCE_LABELS: Record<string, string> = {
+  nvd: "NVD",
+  osv: "OSV",
+  github_advisory: "GitHub Advisory",
+  vulndb: "VulnDB",
+  circl: "CIRCL",
+  euvd: "EUVD",
+  osv_distro: "OSV (distribution)",
+};
 
 /** While a CVE lookup runs, the band asks again this often, at most POLL_MAX times. */
 const POLL_MS = 6000;
@@ -174,7 +182,7 @@ export function ItemDetailPanel({
   const hostNames = hosts.map((h) => h.hostname);
   const hostVersions = Object.fromEntries(hosts.map((h) => [h.hostname, h.version]));
   const scanNotice = Boolean(
-    item.cveScan?.pending || item.cveScan?.placeholderVersion || (item.cveScan?.failedSources.length ?? 0) > 0
+    item.cveScan?.pending || item.cveScan?.placeholderVersion || item.cveScan?.incomplete
   );
   const activeTab: TabKey = tab ?? (vulns.length > 0 || scanNotice ? "vulns" : hosts.length > 0 ? "hosts" : "notes");
   const accepted = isRiskAccepted(row);
@@ -193,7 +201,9 @@ export function ItemDetailPanel({
   const scan = item.cveScan;
   const scanning = Boolean(scan?.pending) && vulns.length === 0;
   // Nothing found but a source did not answer: the state is unknown, not "no vulnerability".
-  const scanIncomplete = Boolean(scan && !scan.pending && scan.failedSources.length > 0) && vulns.length === 0;
+  const scanIncomplete = Boolean(scan && !scan.pending && scan.incomplete) && vulns.length === 0;
+  const sourceList = (ids: string[]) => ids.map((src) => SOURCE_LABELS[src] ?? src).join(", ");
+  const relayedSources = scan ? scan.failedSources.filter((src) => !scan.staleSources.includes(src)) : [];
   const scanLine = scan && !scan.pending && !scan.disabled && scan.scannedAt
     ? [
         fill(d.scanDone, { date: formatAppDate(scan.scannedAt, dateSettings) }),
@@ -476,11 +486,17 @@ export function ItemDetailPanel({
                   <p>{scan?.disabled ? d.scanDisabled : scanIncomplete ? d.noVulnsIncomplete : d.noVulns}</p>
                 )}
                 {scanLine && <p className="text-xs">{scanLine}</p>}
-                {scan && !scan.pending && scan.failedSources.length > 0 && (
+                {scan && !scan.pending && scan.incomplete && scan.failedSources.length > 0 && (
                   <p className="flex items-start gap-1.5 text-xs text-st-warn">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                    {fill(d.scanFailed, { list: scan.failedSources.map((src) => SOURCE_LABELS[src] ?? src).join(", ") })}
+                    {fill(d.scanFailed, { list: sourceList(scan.failedSources) })}
                   </p>
+                )}
+                {scan && !scan.pending && !scan.incomplete && relayedSources.length > 0 && (
+                  <p className="text-xs">{fill(d.scanRelayed, { list: sourceList(relayedSources) })}</p>
+                )}
+                {scan && !scan.pending && !scan.incomplete && scan.staleSources.length > 0 && (
+                  <p className="text-xs">{fill(d.scanStale, { list: sourceList(scan.staleSources) })}</p>
                 )}
                 {scan?.placeholderVersion && (
                   <p className="flex items-start gap-1.5 text-xs text-st-warn">
@@ -490,6 +506,7 @@ export function ItemDetailPanel({
                 )}
               </div>
             ) : (
+              <>
               <table className="w-full text-sm">
                 <thead className="sticky top-0 z-[1] bg-card">
                   <tr className="border-b text-left text-[11.5px] text-muted-foreground">
@@ -562,6 +579,13 @@ export function ItemDetailPanel({
                   })}
                 </tbody>
               </table>
+              {scan && !scan.pending && !scan.incomplete && (relayedSources.length > 0 || scan.staleSources.length > 0) && (
+                <div className="space-y-0.5 border-t px-4 py-2 text-xs text-muted-foreground">
+                  {relayedSources.length > 0 && <p>{fill(d.scanRelayed, { list: sourceList(relayedSources) })}</p>}
+                  {scan.staleSources.length > 0 && <p>{fill(d.scanStale, { list: sourceList(scan.staleSources) })}</p>}
+                </div>
+              )}
+              </>
             ))}
 
           {activeTab === "hosts" &&

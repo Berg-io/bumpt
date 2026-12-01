@@ -153,6 +153,9 @@ export function ItemDetailModal({ open, onClose, itemId }: ItemDetailModalProps)
     nvd: "NVD",
     github_advisory: "GitHub Advisory",
     vulndb: "VulnDB",
+    circl: "CIRCL",
+    euvd: "EUVD",
+    osv_distro: "OSV (distribution)",
     connector: "Connector",
   };
 
