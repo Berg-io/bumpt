@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { AppUpdatePanel } from "@/components/settings/app-update-panel";
+import { CheckSchedulePanel } from "@/components/settings/check-schedule-panel";
 import { useTranslation, useLocale, useDateSettings, getTranslation, SUPPORTED_LOCALES, type SupportedLocale } from "@/i18n/config";
 import { formatAppDate } from "@/lib/format-date";
 import { Header } from "@/components/layout/header";
@@ -1692,6 +1693,8 @@ export default function SettingsPage() {
           </div>
         </Card>
       )}
+
+      {activeTab === "general" && <CheckSchedulePanel />}
 
       {activeTab === "general" && <AppUpdatePanel />}
 

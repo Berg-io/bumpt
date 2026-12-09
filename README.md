@@ -137,7 +137,7 @@ ADMIN_PASSWORD=change_me
   - `JWT_SECRET` (generated and stored in the data volume when left empty), `JWT_EXPIRY`, `BCRYPT_SALT_ROUNDS`, `STRICT_ENV_VALIDATION`
   - `CORS_ALLOWED_ORIGINS` (empty = same origin only), `OUTBOUND_ALLOW_LOCAL`
 - Scheduled checks (built into the app, no separate cron container):
-  - `CRON_SCHEDULE`, `REPORTS_SCHEDULE`, `SCHEDULER_ENABLED`
+  - `CRON_SCHEDULE` (default until a schedule is saved in Settings > General), `REPORTS_SCHEDULE`, `SCHEDULER_ENABLED`
   - `CRON_SECRET` (only to call `/api/cron/*` from outside; generated when empty)
   - `RATE_LIMIT_MAX`
 - Reverse proxy:
