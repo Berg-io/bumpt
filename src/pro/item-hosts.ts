@@ -13,3 +13,7 @@ export async function listAgentHosts(): Promise<AgentHost[]> {
 export async function getItemDistroPackages(_itemId: string): Promise<DistroPackage[]> {
   return [];
 }
+
+export async function getItemHostOsNames(_itemId: string): Promise<string[]> {
+  return [];
+}

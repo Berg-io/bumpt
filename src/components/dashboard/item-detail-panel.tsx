@@ -196,6 +196,15 @@ export function ItemDetailPanel({
       ? outdatedHosts.length > 0
       : !!item.currentVersion && compareNormalizedVersions(item.currentVersion, latest) < 0
     : false;
+  // Machines ahead of the source (the source lags behind, or tracks an older channel):
+  // "every machine runs {latest}" would then be false.
+  const aheadOfLatest = latest
+    ? hosts.length > 0
+      ? hosts.some((h) => compareNormalizedVersions(h.version, latest) > 0)
+      : !!item.currentVersion && compareNormalizedVersions(item.currentVersion, latest) > 0
+    : false;
+  // Open CVEs with no newer version to install: not "nothing to do".
+  const openWithoutUpdate = !needsUpdate && !accepted && vulns.length > 0;
   const top = vulns[0];
   const advisory = top?.references.find((r) => r.type === "advisory") ?? null;
   const affectedHosts = hosts.filter((h) => h.affected);
@@ -303,6 +312,18 @@ export function ItemDetailPanel({
               )}
             </div>
           </div>
+        ) : openWithoutUpdate ? (
+          <div className={cn(tile, "border-st-warn-border bg-st-warn-bg")}>
+            <p className={tileLabel}>{d.recommendedAction}</p>
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-st-warn">
+              <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+              {d.noUpdateAvailable}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{fill(d.openCvesNoUpdate, { count: vulns.length })}</p>
+            {latest && aheadOfLatest && (
+              <p className="mt-1 text-xs text-muted-foreground">{fill(d.aheadOfLatest, { version: latest })}</p>
+            )}
+          </div>
         ) : (
           <div className={tile}>
             <p className={tileLabel}>{d.recommendedAction}</p>
@@ -310,7 +331,11 @@ export function ItemDetailPanel({
               <Check className="size-4" aria-hidden="true" />
               {d.nothingToDo}
             </p>
-            {latest && <p className="mt-1 text-xs text-muted-foreground">{fill(d.allUpToDate, { version: latest })}</p>}
+            {latest && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {fill(aheadOfLatest ? d.aheadOfLatest : d.allUpToDate, { version: latest })}
+              </p>
+            )}
           </div>
         )}
 

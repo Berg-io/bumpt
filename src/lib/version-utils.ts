@@ -8,12 +8,55 @@ export function normalizeVersionParts(version: string | null | undefined): numbe
     .filter((part) => Number.isFinite(part));
 }
 
+/**
+ * Latest two-digit year a calendar version can name: next year (vendors ship
+ * "26.1" builds in late 2025). A larger number is an ordinary major version
+ * (Chrome 131, Firefox 99), never a year, so it is not read as a date.
+ */
+function maxCalendarYear(): number {
+  return (new Date().getUTCFullYear() % 100) + 1;
+}
+
+/**
+ * A compact calendar version writes year and month as one number: YYMM
+ * (Citrix Workspace 1904, 2203.1; Ubuntu-style 2204). Returns the parts split
+ * into [YY, MM, ...rest], or null when the first part is not a plausible YYMM.
+ */
+function splitCompactCalendar(parts: number[]): number[] | null {
+  const head = parts[0];
+  if (head === undefined || !Number.isInteger(head) || head < 1001 || head > 9912) return null;
+  const year = Math.floor(head / 100);
+  const month = head % 100;
+  if (month < 1 || month > 12 || year > maxCalendarYear()) return null;
+  return [year, month, ...parts.slice(1)];
+}
+
+/** A dotted calendar version starts with YY.MM (Citrix Workspace 26.10.0.31, 24.2.0). */
+function isDottedCalendar(parts: number[]): boolean {
+  return parts.length >= 2 && parts[0] >= 10 && parts[0] <= maxCalendarYear() && parts[1] >= 1 && parts[1] <= 12;
+}
+
+/**
+ * Brings two versions to the same scheme when a vendor moved from compact
+ * calendar versions (YYMM: 1904, 2203.1) to dotted ones (YY.MM: 26.10.0.31).
+ * Compared digit by digit, 26.10 would sort below 1904, so an up-to-date
+ * install would match every old CVE "fixed in 1904". Only the compact side is
+ * rewritten, and only when the other side reads as YY.MM; every other pair
+ * keeps the plain numeric comparison.
+ */
+function alignCalendarSchemes(ap: number[], bp: number[]): [number[], number[]] {
+  const aCompact = splitCompactCalendar(ap);
+  const bCompact = splitCompactCalendar(bp);
+  if (aCompact && !bCompact && isDottedCalendar(bp)) return [aCompact, bp];
+  if (bCompact && !aCompact && isDottedCalendar(ap)) return [ap, bCompact];
+  return [ap, bp];
+}
+
 export function compareNormalizedVersions(
   a: string | null | undefined,
   b: string | null | undefined
 ): number {
-  const ap = normalizeVersionParts(a);
-  const bp = normalizeVersionParts(b);
+  const [ap, bp] = alignCalendarSchemes(normalizeVersionParts(a), normalizeVersionParts(b));
   const max = Math.max(ap.length, bp.length);
   for (let i = 0; i < max; i++) {
     const av = ap[i] ?? 0;

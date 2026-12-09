@@ -59,6 +59,8 @@ test("computeDueDate uses the SLA or the CISA date when earlier", () => {
 test("host exposure and oldest version", () => {
   assert.equal(isHostAffected("131.0.6778.69", "131.0.6778.85"), true);
   assert.equal(isHostAffected("131.0.6778.86", "131.0.6778.85"), false);
+  // Vendor moved from YYMM to YY.MM: 26.10 is newer than 1904.
+  assert.equal(isHostAffected("26.10.0.31", "1904"), false);
   assert.equal(isHostAffected("1.0", null), true);
   assert.equal(oldestVersion(["131.0.6778.69", "130.0.6723.117", "131.0.6778.86"]), "130.0.6723.117");
   assert.equal(oldestVersion([]), null);
