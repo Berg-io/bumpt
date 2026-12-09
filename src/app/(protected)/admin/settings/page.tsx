@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { AppUpdatePanel } from "@/components/settings/app-update-panel";
+import { CheckSchedulePanel } from "@/components/settings/check-schedule-panel";
 import { useTranslation, useLocale, useDateSettings, getTranslation, SUPPORTED_LOCALES, type SupportedLocale } from "@/i18n/config";
 import { formatAppDate } from "@/lib/format-date";
 import { Header } from "@/components/layout/header";
@@ -46,6 +47,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { CveSourcesPanel } from "@/components/settings/cve-sources-panel";
+import { McpConnections } from "@/components/settings/mcp-connections";
 import { COMMON_TIMEZONES, DATE_FORMATS, formatTzLabel } from "@/lib/display-options";
 
 type Tab = "apiKeys" | "cveSources" | "sso" | "general" | "database" | "csvData" | "ai" | "notifications" | "license";
@@ -1356,6 +1358,8 @@ export default function SettingsPage() {
                 {t.settings.externalApi.mcpAuthHint}
               </p>
             </div>
+
+            <McpConnections />
           </Card>
           )}
         </div>
@@ -1692,6 +1696,8 @@ export default function SettingsPage() {
           </div>
         </Card>
       )}
+
+      {activeTab === "general" && <CheckSchedulePanel />}
 
       {activeTab === "general" && <AppUpdatePanel />}
 

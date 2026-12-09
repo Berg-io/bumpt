@@ -104,9 +104,10 @@ Connector details are available in the running app and docs.
 - Scheduled reports
 - SSO (SAML 2.0 and OIDC)
 - API keys and external API integrations
-- MCP server transports:
-  - HTTP endpoint: `/api/mcp`
-  - stdio transport for local IDE tooling
+- MCP server for AI assistants (Claude, ChatGPT, Gemini, Codex, Cursor, VS Code…):
+  - Streamable HTTP endpoint: `/api/mcp`, with OAuth sign-in (discovery, dynamic client registration, PKCE) or an API key
+  - read tools for every user, action tools for admins, all written to the audit log
+  - stdio bridge (`npm run mcp:stdio`) for clients that can only start a local command
 
 ## Core environment variables
 
@@ -137,7 +138,7 @@ ADMIN_PASSWORD=change_me
   - `JWT_SECRET` (generated and stored in the data volume when left empty), `JWT_EXPIRY`, `BCRYPT_SALT_ROUNDS`, `STRICT_ENV_VALIDATION`
   - `CORS_ALLOWED_ORIGINS` (empty = same origin only), `OUTBOUND_ALLOW_LOCAL`
 - Scheduled checks (built into the app, no separate cron container):
-  - `CRON_SCHEDULE`, `REPORTS_SCHEDULE`, `SCHEDULER_ENABLED`
+  - `CRON_SCHEDULE` (default until a schedule is saved in Settings > General), `REPORTS_SCHEDULE`, `SCHEDULER_ENABLED`
   - `CRON_SECRET` (only to call `/api/cron/*` from outside; generated when empty)
   - `RATE_LIMIT_MAX`
 - Reverse proxy:
@@ -162,8 +163,9 @@ ADMIN_PASSWORD=change_me
 - Notifications and reports:
   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`
   - `WEBHOOK_SLACK_URL`, `WEBHOOK_DISCORD_URL`, `WEBHOOK_TEAMS_URL`, `WEBHOOK_CUSTOM_URL`, `WEBHOOK_CUSTOM_SECRET`, `WEBHOOK_EMAIL_RECIPIENTS`, `WEBHOOK_EVENTS`
-- MCP stdio client:
-  - `MCP_API_URL`, `MCP_API_KEY`
+- MCP:
+  - `APP_URL` (public URL: the OAuth issuer and resource that Claude, ChatGPT and Gemini see)
+  - `MCP_API_URL`, `MCP_API_KEY` (stdio bridge only)
 
 For full variable descriptions, use `.env.example` as the source of truth.
 

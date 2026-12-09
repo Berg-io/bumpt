@@ -38,7 +38,9 @@ export type AuditAction =
   | "agent.updated"
   | "agent.revoked"
   | "agent.token_rotated"
-  | "agent.deleted";
+  | "agent.deleted"
+  | "mcp.connection_authorized"
+  | "mcp.connection_revoked";
 
 export type AuditEntityType = "item" | "user" | "auth" | "source" | "settings" | "database" | "csvdata" | "logs" | "webhook" | "report" | "agent";
 

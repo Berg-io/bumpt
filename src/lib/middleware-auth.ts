@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { verifyToken, AUTH_COOKIE_NAME, hasRole } from "./auth";
 import { validateApiKey } from "./api-keys";
 import { prisma } from "./prisma";
+import { getContextUser } from "./request-user-context";
 import type { JWTPayload, UserRole } from "@/types";
 
 interface AuthOptions {
@@ -33,6 +34,10 @@ async function refreshFromDatabase(payload: JWTPayload | null): Promise<JWTPaylo
 }
 
 async function resolveUser(): Promise<JWTPayload | null> {
+  // Set by the MCP endpoint, which authenticated the request itself.
+  const contextUser = getContextUser();
+  if (contextUser) return contextUser;
+
   const headerStore = await headers();
 
   const apiKey = headerStore.get("x-api-key");

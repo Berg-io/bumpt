@@ -17,7 +17,24 @@ const PUBLIC_PATHS = [
   "/api/app-config",
   "/api/openapi",
   "/api/cron",
+  // OAuth discovery of the MCP endpoint (RFC 9728 / RFC 8414).
+  "/.well-known/oauth-",
 ];
+
+/**
+ * Paths that authenticate requests themselves but stay rate limited: the MCP
+ * endpoint must answer an anonymous call with its own 401 (it carries the
+ * OAuth discovery pointer), the OAuth endpoints serve clients that have no
+ * session, and the consent page checks the session from the browser, because
+ * the SameSite=strict cookie is not sent when a client redirects there.
+ */
+function isSelfAuthenticatedPath(pathname: string): boolean {
+  return (
+    pathname === "/api/mcp" ||
+    pathname.startsWith("/api/mcp/oauth/") ||
+    pathname === "/mcp/authorize"
+  );
+}
 
 const WINDOW_MS = 60 * 1000;
 const MAX_REQUESTS = parseInt(process.env.RATE_LIMIT_MAX || "100", 10);
@@ -27,6 +44,10 @@ const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
 function getRateLimitIdentifier(request: NextRequest): string {
   const apiKey = request.headers.get("x-api-key");
   if (apiKey) return `key:${apiKey.substring(0, 12)}`;
+  // API keys and OAuth tokens sent as Bearer: one budget per credential, not per
+  // IP (AI assistants call from a few shared addresses).
+  const auth = request.headers.get("authorization");
+  if (auth?.startsWith("Bearer bumpt_")) return `key:${auth.substring(7, 31)}`;
 
   const forwarded = request.headers.get("x-forwarded-for");
   const ip = forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
@@ -119,6 +140,10 @@ async function handleRequest(request: NextRequest) {
         }
       );
     }
+  }
+
+  if (isSelfAuthenticatedPath(pathname)) {
+    return NextResponse.next();
   }
 
   const token = request.cookies.get("auth-token")?.value;

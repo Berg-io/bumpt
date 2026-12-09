@@ -62,7 +62,7 @@ const CARDS: DocCard[] = [
     href: "/docs/mcp",
     title: "MCP Server",
     description:
-      "Connect AI assistants from Slack, Teams, Cursor, or any MCP client to query and control your monitoring dashboard.",
+      "Connect Claude, ChatGPT, Gemini, Codex, Cursor or any MCP client to query and act on your inventory.",
     cta: "View MCP docs",
     icon: <McpIcon className="h-6 w-6 text-primary" />,
     pro: true,
