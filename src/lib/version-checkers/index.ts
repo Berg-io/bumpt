@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { itemReleaseTrack, parseReleaseTrack, RELEASE_TRACK_PARAM, routeForTrack } from "@/lib/release-track";
 import { checkDockerHub } from "./docker-hub";
 import { checkGitHubRelease } from "./github-release";
 import { checkJsonApi } from "./json-api";
@@ -113,10 +114,17 @@ function isEolPast(eolDate: string | null | undefined): boolean {
 }
 
 export async function resolveVersion(
-  sourceType: string,
+  requestedSourceType: string,
   sourceConfig: Record<string, unknown>,
-  itemParams: Record<string, string>
+  requestedParams: Record<string, string>
 ): Promise<VersionCheckResult> {
+  // An item following one release line (Citrix LTSR, Firefox ESR) is compared
+  // with the latest version of that line: its package may be another one.
+  const { sourceType, params: itemParams } = routeForTrack(
+    requestedSourceType,
+    requestedParams,
+    parseReleaseTrack(requestedParams[RELEASE_TRACK_PARAM])
+  );
   switch (sourceType) {
     case "dockerhub":
       return checkDockerHub(itemParams.image ?? "", itemParams.branch);
@@ -143,7 +151,7 @@ export async function resolveVersion(
     case "wordpress":
       return checkWordPress(itemParams.slug ?? "");
     case "winget":
-      return checkWinget(itemParams.packageId ?? "");
+      return checkWinget(itemParams.packageId ?? "", itemParams.branch);
     case "maven":
       return checkMaven(itemParams.artifact ?? "");
     case "nuget":
@@ -407,7 +415,10 @@ async function runItemVersionCheck(item: MonitoredItem): Promise<CheckResult> {
     if (!itemParams.currentVersion && item.currentVersion) {
       itemParams.currentVersion = item.currentVersion;
     }
-    const result = await resolveVersion(source.type, sourceConfig, itemParams);
+    // Without an explicit release track, the item name may name one ("Firefox ESR").
+    const track = itemReleaseTrack({ sourceParams: itemParams, name: item.name });
+    const checkParams = track ? { ...itemParams, [RELEASE_TRACK_PARAM]: track } : itemParams;
+    const result = await resolveVersion(source.type, sourceConfig, checkParams);
     if (!result.version) throw new Error(`No version found from connector "${source.type}" for "${item.name}"`);
 
     const latestVersion = result.version;

@@ -328,7 +328,15 @@ docker compose up -d --remove-orphans`}</Snippet>
             <li>
               <strong>Tracked branch</strong> (optional): only versions of that branch count as &quot;latest&quot;. Use{" "}
               <C>16</C> for PostgreSQL 16.x or <C>3.11</C> for Python 3.11.x, so an item on 16.1 is told to move to
-              16.16 and not to 19.0. Available for Docker Hub, OCI Registry, GitHub releases, npm and PyPI.
+              16.16 and not to 19.0. Available for Docker Hub, OCI Registry, GitHub releases, npm, PyPI and WinGet.
+            </li>
+            <li>
+              <strong>Release line</strong> (optional): for products shipped as two lines side by side, such as Citrix
+              Workspace CR and LTSR, or Firefox and Firefox ESR. With <em>Long term line</em>, CVEs that NVD or the
+              vendor file for the main line only are left out, and the latest version is looked up in the long term
+              package (WinGet <C>Citrix.Workspace.LTSR</C>, even for an item on Chocolatey). <em>Automatic</em> reads
+              the line from the item name (&quot;LTSR&quot;, &quot;ESR&quot;, &quot;LTS&quot;), otherwise every line counts.
+              Combine it with a tracked branch (<C>24.2</C>) to stay on one LTSR.
             </li>
             <li>
               <strong>Risk context</strong> (folded in the form): criticality, environment, exposure and the other BPT

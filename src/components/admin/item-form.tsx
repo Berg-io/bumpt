@@ -72,7 +72,7 @@ const EMPTY_ITEM: ItemData = {
 };
 
 /** Sources whose checker can follow a version branch (sourceParams.branch). */
-const BRANCH_SOURCES = new Set(["dockerhub", "github", "npm", "pypi", "oci"]);
+const BRANCH_SOURCES = new Set(["dockerhub", "github", "npm", "pypi", "oci", "winget"]);
 
 function boolToSelect(value: boolean | null | undefined): string {
   if (value === true) return "yes";
@@ -93,6 +93,7 @@ export function ItemForm({ open, onClose, onSave, item }: ItemFormProps) {
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
   const [branch, setBranch] = useState("");
+  const [releaseTrack, setReleaseTrack] = useState("");
   const [paramFields, setParamFields] = useState<Record<string, string>>({
     image: "", repo: "", repoType: "", bundleId: "", country: "de", appId: "", productId: "",
     product: "", package: "", project: "", formula: "", slug: "", packageId: "",
@@ -128,6 +129,7 @@ export function ItemForm({ open, onClose, onSave, item }: ItemFormProps) {
         try { params = JSON.parse(item.sourceParams); } catch { /* skip */ }
       }
       setBranch(params.branch || "");
+      setReleaseTrack(params.releaseTrack === "lts" || params.releaseTrack === "current" ? params.releaseTrack : "");
       setParamFields({
         image: params.image || "", repo: params.repo || "", repoType: params.repoType || "",
         bundleId: params.bundleId || "", country: params.country || "de",
@@ -149,6 +151,7 @@ export function ItemForm({ open, onClose, onSave, item }: ItemFormProps) {
       setTags([]);
       setTagInput("");
       setBranch("");
+      setReleaseTrack("");
       setParamFields({
         image: "", repo: "", repoType: "", bundleId: "", country: "de", appId: "", productId: "",
         product: "", package: "", project: "", formula: "", slug: "", packageId: "",
@@ -286,6 +289,9 @@ export function ItemForm({ open, onClose, onSave, item }: ItemFormProps) {
         if (finalData.checkConfig && (selectedSource.type === "dockerhub" || selectedSource.type === "github")) {
           finalData.checkConfig = JSON.stringify({ ...JSON.parse(finalData.checkConfig), branch: trimmedBranch });
         }
+      }
+      if (releaseTrack) {
+        finalData.sourceParams = JSON.stringify({ ...JSON.parse(finalData.sourceParams || "{}"), releaseTrack });
       }
       finalData.checkMethod = "api";
     } else {
@@ -473,6 +479,23 @@ export function ItemForm({ open, onClose, onSave, item }: ItemFormProps) {
               maxLength={20}
             />
             <p className="text-xs text-muted-foreground">{t.items.branchHint}</p>
+          </div>
+        )}
+
+        {selectedSource && (
+          <div className="rounded-lg border p-3 bg-muted/30 space-y-1.5">
+            <Select
+              id="releaseTrack"
+              label={t.items.releaseTrackLabel}
+              options={[
+                { value: "", label: t.items.releaseTrackAuto },
+                { value: "current", label: t.items.releaseTrackCurrent },
+                { value: "lts", label: t.items.releaseTrackLts },
+              ]}
+              value={releaseTrack}
+              onChange={(e) => setReleaseTrack(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">{t.items.releaseTrackHint}</p>
           </div>
         )}
 

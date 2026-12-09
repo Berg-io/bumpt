@@ -18,7 +18,7 @@ function yamlField(yaml: string, key: string): string | null {
   return value && value !== "|-" && value !== "|" ? value : null;
 }
 
-export async function checkWinget(packageId: string): Promise<VersionCheckResult> {
+export async function checkWinget(packageId: string, branch?: string): Promise<VersionCheckResult> {
   const path = wingetManifestPath(packageId);
   if (!path) return { version: null };
 
@@ -37,7 +37,7 @@ export async function checkWinget(packageId: string): Promise<VersionCheckResult
   if (!res.ok) throw new Error(`GitHub API returned ${res.status} for WinGet package "${packageId}"`);
 
   const entries = (await res.json()) as Array<{ name?: string; type?: string }>;
-  const version = Array.isArray(entries) ? pickWingetVersion(entries) : null;
+  const version = Array.isArray(entries) ? pickWingetVersion(entries, branch) : null;
   if (!version) return { version: null };
 
   const id = packageId.trim();
