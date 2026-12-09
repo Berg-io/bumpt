@@ -3,7 +3,6 @@ import { withAuth } from "@/lib/middleware-auth";
 import { getAllSettings, setMultipleSettings, SETTING_KEYS } from "@/lib/settings";
 import { logAudit } from "@/lib/audit";
 import { isFeatureEnabled } from "@/lib/license";
-import { applyCheckSchedule } from "@/lib/scheduler";
 import type { JWTPayload } from "@/types";
 
 const ALLOWED_KEYS = new Set<string>(Object.values(SETTING_KEYS));
@@ -119,8 +118,6 @@ export const PUT = withAuth(
       }
 
       await setMultipleSettings(filtered);
-      // The automatic checks run in the app timezone.
-      if (SETTING_KEYS.APP_TIMEZONE in filtered) await applyCheckSchedule();
 
       const changedKeys = Object.keys(filtered).map((k) =>
         k.includes("token") || k.includes("api_key") || k.includes("certificate") || k.includes("client_secret") || k.includes("client_id")
