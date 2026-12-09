@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { cn } from "@/utils/cn";
+import { deriveContentBase, isRelativeUrl, resolveContentUrl, type ContentBase } from "@/lib/content-base";
 
 const HTML_TAG_RE = /<\/?[a-z][\s\S]*?>/i;
 const MARKDOWN_SIGNALS: RegExp[] = [
@@ -66,14 +67,36 @@ const ALLOWED_TAGS = [
 // No "class": source HTML must not pick up the app's styles; formatting comes from the prose wrapper.
 const ALLOWED_ATTR = ["href","target","rel","src","alt","title"];
 
+// Base of the content being sanitized right now: sanitize() is synchronous, so the
+// module-level hook can read it safely.
+let currentBase: ContentBase | null = null;
+
 let hooksInstalled = false;
 function installHooks() {
   if (hooksInstalled) return;
   hooksInstalled = true;
   DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+    if (node.tagName === "IMG") {
+      const src = node.getAttribute("src");
+      if (src && isRelativeUrl(src)) {
+        // Relative to the source repository, not to bum.pt. Unresolvable: drop it
+        // rather than show a broken image.
+        const resolved = resolveContentUrl(src, currentBase?.image ?? null, currentBase?.repoRoot);
+        if (resolved) node.setAttribute("src", resolved);
+        else node.remove();
+      }
+    }
     if (node.tagName === "A" && node.getAttribute("href")) {
-      node.setAttribute("target", "_blank");
-      node.setAttribute("rel", "noopener noreferrer nofollow");
+      const href = node.getAttribute("href") ?? "";
+      if (isRelativeUrl(href)) {
+        const resolved = resolveContentUrl(href, currentBase?.link ?? null, currentBase?.repoRoot);
+        if (resolved) node.setAttribute("href", resolved);
+        else node.removeAttribute("href");
+      }
+      if (node.getAttribute("href")) {
+        node.setAttribute("target", "_blank");
+        node.setAttribute("rel", "noopener noreferrer nofollow");
+      }
     }
   });
 }
@@ -82,7 +105,7 @@ function installHooks() {
  * Turns release notes / descriptions coming from any source (Markdown, HTML, escaped HTML,
  * plain text) into one sanitized HTML flavour, so every field renders the same way.
  */
-export function renderRichContent(raw: string): string {
+export function renderRichContent(raw: string, sourceUrl?: string | null): string {
   // DOMPurify needs a DOM: never emit unsanitized HTML during server rendering.
   if (!DOMPurify.isSupported) return "";
   installHooks();
@@ -105,11 +128,28 @@ export function renderRichContent(raw: string): string {
       breaks: !hasMarkdown,
     }) as string;
   }
-  return DOMPurify.sanitize(html.replace(HTML_BADGE_RE, ""), { ALLOWED_TAGS, ALLOWED_ATTR });
+  currentBase = deriveContentBase(sourceUrl, raw);
+  try {
+    return DOMPurify.sanitize(html.replace(HTML_BADGE_RE, ""), { ALLOWED_TAGS, ALLOWED_ATTR });
+  } finally {
+    currentBase = null;
+  }
 }
 
-export function RenderedContent({ content, className }: { content: string; className?: string }) {
-  const html = useMemo(() => renderRichContent(content), [content]);
+/**
+ * `sourceUrl` is where the content comes from (release page, repository, vendor page):
+ * relative image and link paths resolve against it.
+ */
+export function RenderedContent({
+  content,
+  className,
+  sourceUrl,
+}: {
+  content: string;
+  className?: string;
+  sourceUrl?: string | null;
+}) {
+  const html = useMemo(() => renderRichContent(content, sourceUrl), [content, sourceUrl]);
   return (
     <div
       className={cn(

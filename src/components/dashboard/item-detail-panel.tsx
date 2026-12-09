@@ -676,7 +676,7 @@ export function ItemDetailPanel({
               )}
               {item.releaseNotes && (
                 <div className="overflow-x-hidden">
-                  <RenderedContent content={item.releaseNotes} />
+                  <RenderedContent content={item.releaseNotes} sourceUrl={item.releaseUrl} />
                 </div>
               )}
               {item.aiSummary && (
@@ -693,7 +693,7 @@ export function ItemDetailPanel({
               {item.description && (
                 <div>
                   <p className="mb-1 text-xs font-medium text-muted-foreground">{t.itemDetail.description}</p>
-                  <RenderedContent content={item.description} />
+                  <RenderedContent content={item.description} sourceUrl={item.releaseUrl} />
                 </div>
               )}
             </div>

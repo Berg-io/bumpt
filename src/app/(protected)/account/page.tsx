@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, KeyRound, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, Copy, Download, KeyRound, ShieldCheck, UserRound } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,10 @@ export default function AccountPage() {
   const [code, setCode] = useState("");
   const [mfaError, setMfaError] = useState("");
   const [mfaBusy, setMfaBusy] = useState(false);
+  const [recoveryRemaining, setRecoveryRemaining] = useState(0);
+  /** Plain recovery codes, kept only until the user confirms they saved them. */
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [regenerating, setRegenerating] = useState(false);
 
   const loadStatus = useCallback(async () => {
     try {
@@ -44,6 +48,7 @@ export default function AccountPage() {
       if (res.ok) {
         const data = await res.json();
         setMfaEnabled(Boolean(data.enabled));
+        setRecoveryRemaining(Number(data.recoveryCodesRemaining) || 0);
         setAuthType(data.authType || "local");
       }
     } finally {
@@ -83,7 +88,7 @@ export default function AccountPage() {
     }
   };
 
-  const mfaAction = async (action: "setup" | "enable" | "disable") => {
+  const mfaAction = async (action: "setup" | "enable" | "disable" | "regenerate") => {
     setMfaError("");
     setMfaBusy(true);
     try {
@@ -104,10 +109,20 @@ export default function AccountPage() {
         setMfaEnabled(true);
         setSetup(null);
         setCode("");
+        setRecoveryCodes(data.recoveryCodes ?? null);
+        setRecoveryRemaining(data.recoveryCodes?.length ?? 0);
         toast(t.account.mfaActivated, "success");
+      } else if (action === "regenerate") {
+        setCode("");
+        setRegenerating(false);
+        setRecoveryCodes(data.recoveryCodes ?? null);
+        setRecoveryRemaining(data.recoveryCodes?.length ?? 0);
+        toast(t.account.recoveryCodesRegenerated, "success");
       } else {
         setMfaEnabled(false);
         setCode("");
+        setRecoveryCodes(null);
+        setRecoveryRemaining(0);
         toast(t.account.mfaDeactivated, "success");
       }
     } finally {
@@ -116,6 +131,28 @@ export default function AccountPage() {
   };
 
   const isLocal = authType === "local";
+
+  const recoveryText = () =>
+    [t.account.recoveryCodesFileHeader.replace("{email}", user?.email ?? ""), "", ...(recoveryCodes ?? [])].join("\n");
+
+  const copyRecoveryCodes = async () => {
+    try {
+      await navigator.clipboard.writeText((recoveryCodes ?? []).join("\n"));
+      toast(t.account.recoveryCodesCopied, "success");
+    } catch {
+      toast(t.common.error, "error");
+    }
+  };
+
+  const downloadRecoveryCodes = () => {
+    const blob = new Blob([recoveryText() + "\n"], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "bumpt-recovery-codes.txt";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <>
@@ -287,22 +324,104 @@ export default function AccountPage() {
                 </div>
               )}
 
-              {mfaEnabled && (
+              {mfaEnabled && recoveryCodes && (
+                <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+                  <h3 className="text-sm font-semibold">{t.account.recoveryCodesTitle}</h3>
+                  <p className="text-sm text-muted-foreground">{t.account.recoveryCodesIntro}</p>
+                  <ul className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-md bg-background p-3 font-mono text-sm" data-testid="recovery-codes">
+                    {recoveryCodes.map((rc) => (
+                      <li key={rc}>{rc}</li>
+                    ))}
+                  </ul>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" onClick={copyRecoveryCodes}>
+                      <Copy className="h-4 w-4 mr-1" />
+                      {t.account.recoveryCodesCopy}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={downloadRecoveryCodes}>
+                      <Download className="h-4 w-4 mr-1" />
+                      {t.account.recoveryCodesDownload}
+                    </Button>
+                    <Button size="sm" onClick={() => setRecoveryCodes(null)}>
+                      {t.account.recoveryCodesSaved}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {mfaEnabled && !recoveryCodes && (
                 <div className="space-y-3">
-                  <p className="text-sm text-muted-foreground">{t.account.mfaDisableHint}</p>
-                  <Input
-                    id="mfa-disable-code"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    label={t.auth.mfaCode}
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    maxLength={6}
-                    error={mfaError || undefined}
-                  />
-                  <Button size="sm" variant="outline" onClick={() => mfaAction("disable")} disabled={mfaBusy || code.length < 6}>
-                    {t.account.mfaDisable}
-                  </Button>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 px-3 py-2">
+                    <span className={recoveryRemaining === 0 ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
+                      {recoveryRemaining === 0
+                        ? t.account.recoveryCodesNone
+                        : t.account.recoveryCodesRemaining.replace("{count}", String(recoveryRemaining))}
+                    </span>
+                    {!regenerating && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setRegenerating(true);
+                          setCode("");
+                          setMfaError("");
+                        }}
+                      >
+                        {t.account.recoveryCodesRegenerate}
+                      </Button>
+                    )}
+                  </div>
+
+                  {regenerating ? (
+                    <>
+                      <p className="text-sm text-muted-foreground">{t.account.recoveryCodesRegenerateHint}</p>
+                      <Input
+                        id="mfa-regenerate-code"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        label={t.auth.mfaCode}
+                        value={code}
+                        onChange={(e) => setCode(e.target.value)}
+                        maxLength={6}
+                        error={mfaError || undefined}
+                      />
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={() => mfaAction("regenerate")} disabled={mfaBusy || code.length < 6}>
+                          {t.account.recoveryCodesRegenerate}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setRegenerating(false);
+                            setCode("");
+                            setMfaError("");
+                          }}
+                          disabled={mfaBusy}
+                        >
+                          {t.common.cancel}
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm text-muted-foreground">{t.account.mfaDisableHint}</p>
+                      <Input
+                        id="mfa-disable-code"
+                        autoComplete="one-time-code"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        label={t.auth.mfaCode}
+                        value={code}
+                        onChange={(e) => setCode(e.target.value)}
+                        maxLength={16}
+                        error={mfaError || undefined}
+                      />
+                      <Button size="sm" variant="outline" onClick={() => mfaAction("disable")} disabled={mfaBusy || code.trim().length < 6}>
+                        {t.account.mfaDisable}
+                      </Button>
+                    </>
+                  )}
                 </div>
               )}
             </CardContent>

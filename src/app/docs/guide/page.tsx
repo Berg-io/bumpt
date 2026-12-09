@@ -596,8 +596,9 @@ docker compose up -d --remove-orphans`}</Snippet>
               <strong>My account</strong> opens from your e-mail address at the bottom of the sidebar (the avatar when
               the sidebar is collapsed), for every role. It shows your profile (e-mail, role and what it allows,
               sign-in method: local, SAML or OpenID Connect), lets you change your password (local accounts) and set up
-              two-factor authentication with any TOTP app. A super admin can reset 2FA for a user who lost their
-              device.
+              two-factor authentication with any TOTP app. Turning it on shows ten single-use recovery codes, once:
+              each one replaces the app code at sign-in, and new ones can be generated from My account. A super admin
+              can still reset 2FA for a user who lost both their device and their codes.
             </li>
             <li>
               <strong>Display preferences</strong> in My account override the application defaults for your account

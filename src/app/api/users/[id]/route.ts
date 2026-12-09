@@ -76,6 +76,7 @@ export const PUT = withAuth(
       if (parsed.data.mfaEnabled === false && existing.totpEnabled) {
         updateData.totpEnabled = false;
         updateData.totpSecret = null;
+        updateData.totpRecoveryCodes = null;
         changes.mfa = { from: "enabled", to: "reset by super admin" };
       }
 

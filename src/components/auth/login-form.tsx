@@ -163,9 +163,11 @@ export function LoginForm() {
                   <input
                     id="mfa-code"
                     type="text"
-                    inputMode="numeric"
-                    pattern="[0-9 ]*"
-                    maxLength={7}
+                    // Letters allowed too: a recovery code (xxxxx-xxxxx) also works here.
+                    maxLength={16}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     placeholder={t.auth.mfaCode}
                     value={code}
                     onChange={(e) => setCode(e.target.value)}

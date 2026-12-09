@@ -649,7 +649,91 @@ export default function AdminItemsPage() {
                 <p>{t.common.noData}</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              {/* Phones: one card per item instead of a table that scrolls sideways. */}
+              <div className="sm:hidden">
+                <div className="flex items-center gap-2 border-b px-4 py-2">
+                  <label htmlFor="items-mobile-sort" className="text-xs text-muted-foreground">{t.items.sortBy}</label>
+                  <select
+                    id="items-mobile-sort"
+                    value={sortKey}
+                    onChange={(e) => setSortKey(e.target.value as typeof sortKey)}
+                    className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm"
+                  >
+                    <option value="name">{t.items.name}</option>
+                    <option value="type">{t.items.type}</option>
+                    <option value="source">{t.items.source}</option>
+                    <option value="providerPrefix">{t.items.provider}</option>
+                    <option value="lastChecked">{t.items.lastChecked}</option>
+                  </select>
+                  <IconButton
+                    icon={sortDir === "asc" ? ArrowUp : ArrowDown}
+                    label={sortDir === "asc" ? t.items.sortAscending : t.items.sortDescending}
+                    onClick={() => setSortDir(sortDir === "asc" ? "desc" : "asc")}
+                  />
+                </div>
+                <ul className="divide-y">
+                  {pagedItems.map((item) => (
+                    <li key={item.id}>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setDetailItemId(item.id)}
+                        onKeyDown={(e) => {
+                          if (e.target !== e.currentTarget) return;
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setDetailItemId(item.id);
+                          }
+                        }}
+                        className="flex cursor-pointer flex-col gap-2 px-4 py-3 active:bg-muted/50"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          {/* Names wrap instead of being cut: tags go to the next line when needed. */}
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="shrink-0 text-muted-foreground">
+                              {typeIcons[item.type] || <Package className="h-4 w-4" />}
+                            </span>
+                            <span className="min-w-0 break-words font-medium">{item.name}</span>
+                            {parseTags(item.tags).map((tag) => (
+                              <Tag key={`${item.id}-${tag}`}>{tag}</Tag>
+                            ))}
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                            <Switch
+                              checked={item.monitoringEnabled}
+                              onCheckedChange={() => handleToggleMonitoring(item)}
+                              title={item.monitoringEnabled ? t.items.monitoringEnabled : t.items.monitoringDisabled}
+                              size="sm"
+                              aria-label={item.monitoringEnabled ? t.items.monitoringEnabled : t.items.monitoringDisabled}
+                            />
+                            <IconButton icon={Pencil} label={t.common.edit} onClick={() => openEdit(item)} />
+                            <IconButton icon={Trash2} label={t.common.delete} tone="danger" onClick={() => setDeleteId(item.id)} />
+                          </div>
+                        </div>
+                        {item.userNote && (
+                          <div className="break-words text-xs text-muted-foreground">{item.userNote}</div>
+                        )}
+                        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                          <span className="min-w-0 truncate">
+                            {t.items.types[item.type as keyof typeof t.items.types] || item.type}
+                            {" · "}
+                            {item.source ? item.source.name : t.items.methods.manual}
+                          </span>
+                          <span className="shrink-0">{formatDate(item.lastChecked)}</span>
+                        </div>
+                        {(item.currentVersion || item.latestVersion) && (
+                          <div className="min-w-0 truncate text-sm">
+                            <code>{item.currentVersion || item.latestVersion}</code>
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full">
                   <thead>
                     <tr className="border-b text-left text-sm text-muted-foreground">
@@ -722,6 +806,7 @@ export default function AdminItemsPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
             {!loading && visibleItems.length > 0 && (
               <PaginationControls

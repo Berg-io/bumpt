@@ -3,14 +3,15 @@ import { prisma } from "@/lib/prisma";
 import { comparePassword, signToken, AUTH_COOKIE_NAME, createCookieOptions } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { verifyTotp } from "@/lib/totp";
+import { consumeRecoveryCode } from "@/lib/recovery-codes";
 import type { UserRole } from "@/types";
 import { z } from "zod";
 
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
-  /** Code from the authenticator app, required when two-factor authentication is on. */
-  code: z.string().max(10).optional(),
+  /** Code from the authenticator app (or a recovery code), required when two-factor authentication is on. */
+  code: z.string().max(32).optional(),
 });
 
 const LOGIN_WINDOW_MS = 60 * 1000;
@@ -84,7 +85,28 @@ export async function POST(request: Request) {
         return NextResponse.json({ mfaRequired: true }, { status: 401 });
       }
       if (!verifyTotp(user.totpSecret, parsed.data.code)) {
-        return NextResponse.json({ error: "Invalid code", mfaRequired: true }, { status: 401 });
+        const remaining = consumeRecoveryCode(user.totpRecoveryCodes, parsed.data.code);
+        // Conditional update: two sign-ins racing with the same recovery code cannot both win.
+        const used =
+          remaining !== null &&
+          (
+            await prisma.user.updateMany({
+              where: { id: user.id, totpRecoveryCodes: user.totpRecoveryCodes },
+              data: { totpRecoveryCodes: JSON.stringify(remaining) },
+            })
+          ).count === 1;
+        if (!used) {
+          return NextResponse.json({ error: "Invalid code", mfaRequired: true }, { status: 401 });
+        }
+        await logAudit({
+          action: "user.updated",
+          entityType: "user",
+          entityId: user.id,
+          entityName: user.email,
+          details: { mfa: "recovery code used", recoveryCodesRemaining: remaining.length },
+          userId: user.id,
+          userEmail: user.email,
+        });
       }
     }
 

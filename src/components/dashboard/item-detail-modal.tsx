@@ -267,7 +267,7 @@ export function ItemDetailModal({ open, onClose, itemId }: ItemDetailModalProps)
               <p className="text-muted-foreground mb-1">{t.itemDetail.description}</p>
               {/* Same renderer as the release notes: sources send Markdown, HTML or plain text. */}
               <div className="max-h-40 overflow-y-auto overflow-x-hidden">
-                <RenderedContent content={item.description} />
+                <RenderedContent content={item.description} sourceUrl={item.releaseUrl} />
               </div>
             </div>
           )}
@@ -379,7 +379,7 @@ export function ItemDetailModal({ open, onClose, itemId }: ItemDetailModalProps)
                 {t.itemDetail.releaseNotes}
               </p>
               <div className="rounded-lg border bg-muted/30 p-3 max-h-64 overflow-y-auto overflow-x-hidden">
-                <RenderedContent content={item.releaseNotes} />
+                <RenderedContent content={item.releaseNotes} sourceUrl={item.releaseUrl} />
               </div>
             </div>
           )}

@@ -623,7 +623,7 @@ export function SourceForm({ open, onClose, onSave, source, testOnly }: SourceFo
                     <div className="flex items-start gap-1.5">
                       <FileText className="h-3 w-3 shrink-0 mt-0.5" />
                       <div className="max-h-40 overflow-y-auto w-full">
-                        <RenderedContent content={testResult.releaseNotes} />
+                        <RenderedContent content={testResult.releaseNotes} sourceUrl={testResult.releaseUrl} />
                       </div>
                     </div>
                   )}
