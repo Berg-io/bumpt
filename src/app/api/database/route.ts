@@ -227,7 +227,7 @@ async function handleJsonRestore(base64Data: string, user: JWTPayload) {
     await prisma.user.deleteMany();
 
     // Restore in FK-safe order
-    let counts = { users: 0, checkSources: 0, monitoredItems: 0, versionLogs: 0, auditLogs: 0, appSettings: 0 };
+    const counts = { users: 0, checkSources: 0, monitoredItems: 0, versionLogs: 0, auditLogs: 0, appSettings: 0 };
 
     if (payload.users?.length) {
       await prisma.user.createMany({ data: coerceDates(payload.users) as any });

@@ -166,6 +166,38 @@ else
       return 0
     fi
 
+    # A database created by the Community image keeps the Community migration
+    # history (*_community_init / *_community_sync). The Pro image has its own
+    # history, so `migrate deploy` replays it from the start and fails with
+    # P3018 ("table users already exists"). Switch the database over: bring the
+    # schema up to date without losing data, then record the Pro migrations as
+    # applied in place of the Community ones.
+    if [ "$COMMUNITY_INIT_COUNT" -eq 0 ]; then
+      COMMUNITY_APPLIED="$(node /app/scripts/sqlite-community-migrations.mjs 2>/dev/null || true)"
+      if [ -n "$COMMUNITY_APPLIED" ]; then
+        echo "      Detected a database created by the Community edition: upgrading it to Pro."
+        set +e
+        UPGRADE_OUTPUT="$(npx prisma db push 2>&1)"
+        UPGRADE_STATUS=$?
+        set -e
+        if [ "$UPGRADE_STATUS" -ne 0 ]; then
+          echo "$UPGRADE_OUTPUT" | tail -5
+          echo "ERROR: the Community database could not be upgraded to the Pro schema without losing data."
+          echo "       Back up /app/data, then restart with the Pro image after checking the message above."
+          return 1
+        fi
+        node /app/scripts/sqlite-community-migrations.mjs --forget >/dev/null
+        for dir in /app/prisma/migrations/*; do
+          [ -d "$dir" ] || continue
+          npx prisma migrate resolve --applied "$(basename "$dir")" >/dev/null 2>&1 || true
+        done
+        if npx prisma migrate deploy; then
+          echo "      Migrations complete (Community database upgraded to Pro)."
+          return 0
+        fi
+      fi
+    fi
+
     echo "ERROR: Prisma migrate deploy failed."
     return 1
   }
